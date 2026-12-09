@@ -1,0 +1,9 @@
+package com.koreanlearning.api.modules.achievements.service;
+import java.util.List;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
+public interface AchievementsService {
+    JsonNode summary(String user);
+    JsonNode journey(String user,Integer level,int page,int size);
+    JsonNode badges(String user,int page,int size);
+}

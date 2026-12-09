@@ -16,9 +16,11 @@ public class SecurityConfiguration {
     @Order(1)
     SecurityFilterChain learningCatalogSecurity(HttpSecurity http) throws Exception {
         String base = "/api/v1/learning-catalog";
-        return http.securityMatcher(base + "/**")
+        return http.securityMatcher(base + "/**", "/api/v1/hangul", "/api/v1/hangul/**", "/api/v1/video/lessons", "/api/v1/video/lessons/**", "/api/v1/topik/tests", "/api/v1/topik/tests/**")
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, base + "/session", base + "/published/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/hangul", "/api/v1/video/lessons", "/api/v1/topik/tests").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/topik/tests/*/result").permitAll()
                         .requestMatchers(HttpMethod.POST, base + "/published/topik/*/result").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
@@ -39,6 +41,15 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/journal/me/entries", "/api/v1/journal/me/entries/**").hasRole("LEARNER")
                         .anyRequest().authenticated())
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .build();
+    }
+
+    @Bean
+    @Order(3)
+    SecurityFilterChain learnerFeatures(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/api/v1/writing/recognition/**", "/api/v1/reading/grammar-topics", "/api/v1/reading/grammar-topics/**", "/api/v1/reading/me/grammar-summary", "/api/v1/reading/me/grammar-topics/**", "/api/v1/pronunciation/**", "/api/v1/study-room/**", "/api/v1/journal/**", "/api/v1/achievements/**")
+                .authorizeHttpRequests(requests -> requests.anyRequest().hasRole("LEARNER"))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .build();
     }

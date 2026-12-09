@@ -1,6 +1,8 @@
 spring:
+  flyway:
+    enabled: false
   datasource:
-    url: 'jdbc:mysql://localhost:3306/korean_learning'
+    url: 'jdbc:mysql://localhost:3306/korean_learning_v2'
     username: 'root'
     password: 123456
   jpa:

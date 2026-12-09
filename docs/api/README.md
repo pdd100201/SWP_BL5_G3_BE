@@ -1,5 +1,33 @@
 # API Korean Learning
 
+## Controller cho các màn học tập bổ sung
+
+Nhận diện, ngữ pháp độc lập, phát âm, góc học, nhật ký và hành trình đã có Controller
+và Service/Impl trong module tương ứng. Hợp đồng của 28 thao tác mở rộng được đánh dấu
+implemented để phản ánh code hiện có. Trạng thái này không xác nhận đã kiểm thử HTTP
+trên database triển khai.
+
+Migration `V3__learner_features.sql` bổ sung `learning_resources`, `learner_documents`
+và `learner_activity`. Chưa áp dụng migration vào MySQL trong lần thay đổi này.
+Danh sách mới trả rỗng khi chưa nhập nội dung published; phiên nhận diện trả 409
+nếu chưa đủ câu hỏi. Không đưa dữ liệu demo của FE vào DB tự động.
+
+Các resource_type dùng cho nội dung: grammar, recognition-question,
+pronunciation-stage, pronunciation-sound, pronunciation-lesson, study-collection,
+study-lesson, postcard, sticker, journey-stage, achievement-badge.
+`payload` phải tuân thủ schema response tương ứng trong OpenAPI; code của resource
+phải khớp trường code trong payload. Dữ liệu phục vụ câu hỏi nhận diện cần bổ sung
+mode, correctChoiceId và explanation; response phiên học loại bỏ khóa đáp án.
+
+Nhận diện và phát âm ghi sự kiện hoàn tất có khóa duy nhất theo người dùng và phiên.
+Tổng XP và streak đọc từ sự kiện lưu trong DB. Các cấu hình roadmap, điều kiện huy
+hiệu và mở khóa collectible còn cần dữ liệu chính sách; chưa có pipeline tự động
+trao thưởng theo toàn bộ module học cũ. Nội dung Góc học hiện đọc bộ sưu tập đã công bố;
+chưa đồng bộ tiến độ với toàn bộ workflow cũ.
+
+API Hangul, Video và TOPIK mới có Controller theo module; các đường catalog cũ vẫn
+được giữ để tương thích. FE catalog đã chuyển sang các đường resource mới.
+
 Hợp đồng [OpenAPI 3.0](openapi.json) được dựng từ [spec tổng quan bốn workflow](../../../specs/000-korean-learning/overview.md) và [danh mục 84 UC](../../../specs/000-korean-learning/tong-hop-luong-va-use-case.md).
 
 Khi backend chạy, Swagger UI đọc hợp đồng tại `http://localhost:8080/swagger-ui.html`. Trường `x-implementation-status` cho biết trạng thái từng thao tác.
