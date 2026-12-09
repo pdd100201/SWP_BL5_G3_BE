@@ -1,0 +1,10 @@
+CREATE TABLE learning_catalog (
+    kind VARCHAR(16) NOT NULL PRIMARY KEY,
+    revision BIGINT NOT NULL,
+    records JSON NOT NULL
+) CHARACTER SET utf8mb4;
+
+INSERT INTO learning_catalog (kind, revision, records) VALUES
+    ('hangul', 0, '[{"id":"letter-1","published":{"text":"ㅏ","sound":"아","word":"아기","meaning":"Em bé","note":"Nét dọc từ trên xuống, rồi nét ngang ngắn sang phải.","paths":["M130 55 L130 245","M130 150 L205 150"]}},{"id":"letter-2","published":{"text":"ㅓ","sound":"어","word":"어머니","meaning":"Mẹ","note":"Nét ngang ngắn sang phải, rồi nét dọc từ trên xuống.","paths":["M95 150 L170 150","M170 55 L170 245"]}},{"id":"letter-3","published":{"text":"ㅗ","sound":"오","word":"오이","meaning":"Dưa chuột","note":"Nét dọc ngắn từ trên xuống, rồi nét ngang từ trái sang phải.","paths":["M150 90 L150 180","M55 180 L245 180"]}},{"id":"letter-4","published":{"text":"ㅜ","sound":"우","word":"우유","meaning":"Sữa","note":"Nét ngang từ trái sang phải, rồi nét dọc ngắn từ trên xuống.","paths":["M55 120 L245 120","M150 120 L150 215"]}}]'),
+    ('shadowing', 0, '[{"id":"greetings","published":{"title":"Chào hỏi và giao tiếp cơ bản","author":"Tammy Korean","videoId":"c3lzZkgKZYo","cues":[{"start":88,"korean":"안녕하세요","romanization":"annyeonghaseyo","meaning":"Xin chào."},{"start":116,"korean":"만나서 반갑습니다","romanization":"mannaseo bangapseumnida","meaning":"Rất vui được gặp bạn."},{"start":159,"korean":"잘 부탁합니다","romanization":"jal butakamnida","meaning":"Mong được bạn giúp đỡ."},{"start":212,"korean":"잘 지내셨어요?","romanization":"jal jinaesyeosseoyo?","meaning":"Dạo này bạn có khỏe không?"},{"start":243,"korean":"감사합니다","romanization":"gamsahamnida","meaning":"Cảm ơn."},{"start":273,"korean":"죄송합니다","romanization":"joesonghamnida","meaning":"Xin lỗi."}],"end":302}}]'),
+    ('topik', 0, '[{"id":"demo","published":{"title":"Bộ đề mẫu · Nghe và đọc","level":"TOPIK I","duration":1,"questions":[{"section":"Nghe","audio":"학교에 가요.","prompt":"Nghe câu mẫu và chọn địa điểm.","options":["Nhà","Trường học","Thư viện"],"correct":1},{"section":"Đọc","korean":"저는 책을 읽어요.","prompt":"Người nói đang làm gì?","options":["Đọc sách","Mua sách","Viết thư"],"correct":0}]}}]');

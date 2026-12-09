@@ -2,13 +2,34 @@
 
 Hợp đồng [OpenAPI 3.0](openapi.json) được dựng từ [spec tổng quan bốn workflow](../../../specs/000-korean-learning/overview.md) và [danh mục 84 UC](../../../specs/000-korean-learning/tong-hop-luong-va-use-case.md).
 
-Controller hiện có là `GET /api/health`. Các API nghiệp vụ trong bảng có trạng thái **planned**. Khi backend chạy, Swagger UI đọc hợp đồng tại `http://localhost:8080/swagger-ui.html`.
+Khi backend chạy, Swagger UI đọc hợp đồng tại `http://localhost:8080/swagger-ui.html`. Trường `x-implementation-status` cho biết trạng thái từng thao tác.
+
+## API danh mục học liệu
+
+Tiền tố `/api/v1/learning-catalog` dùng cho ba danh mục `hangul`, `shadowing` và `topik`.
+
+| Phương thức và đường dẫn | Quyền |
+| --- | --- |
+| `GET /session`, `POST /login`, `POST /logout` | Phiên cookie Spring Security và CSRF |
+| `GET /published/{kind}` | Công khai, chỉ trả bản đã công bố |
+| `GET /staff/{kind}` | Admin hoặc Manager được giao mô-đun |
+| `PUT /staff/{kind}/{id}` | Manager được giao mô-đun, lần lượt dùng `draft`, `publish` hoặc `archive` |
+| `GET /admin/manager-grants`, `PUT /admin/manager-grants` | Admin xem và cập nhật quyền của Manager cấu hình cho danh mục |
+| `POST /published/topik/{id}/result` | Chấm bài luyện TOPIK trên máy chủ theo phiên bản đề đã phát hành |
+
+Lấy token và tên header từ `GET /session` trước thao tác ghi hoặc đăng nhập. Lấy lại token sau đăng nhập hoặc đăng xuất. Gửi `version` trả về từ màn quản lý khi ghi học liệu. Nếu có thay đổi đồng thời, API trả HTTP 409 để người dùng tải dữ liệu mới.
+
+### Cấu hình chạy
+
+1. Cấu hình MySQL bằng `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` và `SPRING_DATASOURCE_PASSWORD`. Flyway tạo bảng `learning_catalog` và dữ liệu mẫu trong V1, sau đó tạo bảng `learning_catalog_manager_grants` trong V2. Với cơ sở dữ liệu đang dùng và chưa có lịch sử Flyway, rà soát schema trước khi áp dụng migration.
+2. Đặt `DAMI_CATALOG_STAFF_ENABLED=true`, `DAMI_CATALOG_MANAGER_EMAIL`, `DAMI_CATALOG_ADMIN_EMAIL`, `DAMI_CATALOG_MANAGER_PASSWORD_HASH` và `DAMI_CATALOG_ADMIN_PASSWORD_HASH`. Mật khẩu cấu hình có dạng hash với tiền tố `{bcrypt}`. `DAMI_CATALOG_MANAGER_MODULES` là danh sách quyền ban đầu phân cách bằng dấu phẩy, ví dụ `hangul,shadowing,topik`. Sau khi Admin lưu quyền, danh sách trong MySQL được dùng cho từng yêu cầu.
+3. Đặt `VITE_LEARNING_CATALOG_API=true` khi chạy hoặc build frontend. Vite chuyển `/api` sang backend theo `API_PROXY_TARGET`. Khi triển khai, phục vụ frontend và proxy API cùng origin để dùng cookie phiên. Khi biến frontend tắt, vẫn có luồng dữ liệu mẫu.
+
+Chế độ TOPIK của danh mục phục vụ luyện tập. Trình duyệt hiển thị đồng hồ, máy chủ chấm theo bản đề và chỉ trả đáp án trong kết quả nộp bài. Kết quả luyện và hạn giờ chưa có lịch sử lượt thi phía máy chủ. Đăng ký tài khoản và quản lý tài khoản chung thuộc hợp đồng Foundation riêng.
 
 ## Bổ sung cho giao diện học tập
 
-Hợp đồng hiện gồm 248 thao tác: 1 implemented và 247 planned. 28 thao tác mới có
-`x-origin: frontend-extension`, mở rộng phạm vi 84 UC ban đầu theo các màn FE mới.
-Chưa có controller nghiệp vụ tương ứng; các màn FE vẫn dùng mock.
+Các thao tác có `x-origin: frontend-extension` mở rộng phạm vi 84 UC ban đầu theo các màn FE mới. Các tính năng trong bảng dưới vẫn theo hợp đồng dự kiến.
 
 | Feature | API bổ sung |
 | --- | --- |
