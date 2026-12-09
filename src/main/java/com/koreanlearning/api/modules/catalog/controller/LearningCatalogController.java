@@ -38,7 +38,7 @@ public class LearningCatalogController {
     public Session session(Authentication user, CsrfToken csrf) {
         List<String> modules = has(user, "ROLE_MANAGER") ? grants.modulesFor(user) : List.of();
         String role = has(user, "ROLE_ADMIN") ? "admin" : has(user, "ROLE_MANAGER") ? "manager" : "learner";
-        return new Session(role, modules, csrf.getHeaderName(), csrf.getToken());
+        return new Session(role, user != null && user.isAuthenticated(), modules, csrf.getHeaderName(), csrf.getToken());
     }
 
     @GetMapping("/published/{kind}")

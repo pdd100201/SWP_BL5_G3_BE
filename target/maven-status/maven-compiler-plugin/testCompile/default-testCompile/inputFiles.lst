@@ -1,1 +1,5 @@
-D:\SWP_OL\SWP_OL_BE\src\test\java\com\koreanlearning\api\KoreanLearningApiApplicationTests.java
+D:\SWP_FALL\SWP_BL5_G3_BE\src\test\java\com\koreanlearning\api\KoreanLearningApiApplicationTests.java
+D:\SWP_FALL\SWP_BL5_G3_BE\src\test\java\com\koreanlearning\api\modules\auth\controller\AccountAuthControllerTest.java
+D:\SWP_FALL\SWP_BL5_G3_BE\src\test\java\com\koreanlearning\api\modules\catalog\controller\LearningCatalogControllerTest.java
+D:\SWP_FALL\SWP_BL5_G3_BE\src\test\java\com\koreanlearning\api\modules\catalog\service\impl\LearningCatalogServiceImplTest.java
+D:\SWP_FALL\SWP_BL5_G3_BE\src\test\java\com\koreanlearning\api\modules\journal\service\impl\JournalEntryServiceTest.java

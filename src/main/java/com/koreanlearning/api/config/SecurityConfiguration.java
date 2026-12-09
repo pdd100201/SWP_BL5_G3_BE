@@ -31,10 +31,24 @@ public class SecurityConfiguration {
     }
 
     @Bean
+    @Order(2)
+    SecurityFilterChain accountApiSecurity(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/api/v1/auth/**", "/api/v1/me", "/api/v1/me/**",
+                "/api/v1/journal/me/entries", "/api/v1/journal/me/entries/**")
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                        .requestMatchers("/api/v1/journal/me/entries", "/api/v1/journal/me/entries/**").hasRole("LEARNER")
+                        .anyRequest().authenticated())
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .build();
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/community/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
                                 "/v3/api-docs/swagger-config", "/docs/openapi.json").permitAll()
                         .anyRequest().authenticated())

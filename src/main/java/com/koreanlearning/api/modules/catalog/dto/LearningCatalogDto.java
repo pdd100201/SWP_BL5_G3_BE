@@ -18,7 +18,7 @@ public final class LearningCatalogDto {
 
     public record Mutation(@PositiveOrZero @NotNull Long version, @NotBlank String action, JsonNode data) {}
 
-    public record Session(String role, List<String> managerModules, String csrfHeader, String csrfToken) {}
+    public record Session(String role, boolean authenticated, List<String> managerModules, String csrfHeader, String csrfToken) {}
 
     public record Submission(@NotNull @Pattern(regexp = "[0-9a-f]{64}") String revision,
             @NotNull @Size(max = 200) Map<Integer, Integer> answers) {}

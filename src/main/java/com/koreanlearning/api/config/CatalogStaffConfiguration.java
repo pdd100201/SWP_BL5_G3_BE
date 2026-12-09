@@ -1,18 +1,19 @@
 package com.koreanlearning.api.config;
 
+import com.koreanlearning.api.modules.auth.service.StaffCredentials;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 
 @Configuration
 @ConditionalOnProperty(name = "dami.catalog.staff-enabled", havingValue = "true")
 public class CatalogStaffConfiguration {
     @Bean
-    InMemoryUserDetailsManager catalogStaff(
+    StaffCredentials catalogStaff(
             @Value("${dami.catalog.manager-email}") String manager,
             @Value("${dami.catalog.manager-password-hash}") String managerHash,
             @Value("${dami.catalog.admin-email}") String admin,
@@ -23,6 +24,6 @@ public class CatalogStaffConfiguration {
         UserDetails managerUser = User.withUsername(manager).password(managerHash)
                 .roles("MANAGER").build();
         UserDetails adminUser = User.withUsername(admin).password(adminHash).roles("ADMIN").build();
-        return new InMemoryUserDetailsManager(managerUser, adminUser);
+        return new StaffCredentials(List.of(managerUser, adminUser));
     }
 }
