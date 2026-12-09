@@ -4,6 +4,41 @@ Hợp đồng [OpenAPI 3.0](openapi.json) được dựng từ [spec tổng quan
 
 Controller hiện có là `GET /api/health`. Các API nghiệp vụ trong bảng có trạng thái **planned**. Khi backend chạy, Swagger UI đọc hợp đồng tại `http://localhost:8080/swagger-ui.html`.
 
+## Bổ sung cho giao diện học tập
+
+Hợp đồng hiện gồm 248 thao tác: 1 implemented và 247 planned. 28 thao tác mới có
+`x-origin: frontend-extension`, mở rộng phạm vi 84 UC ban đầu theo các màn FE mới.
+Chưa có controller nghiệp vụ tương ứng; các màn FE vẫn dùng mock.
+
+| Feature | API bổ sung |
+| --- | --- |
+| Nhận diện | `GET /api/v1/writing/recognition/config`; `POST /api/v1/writing/recognition/sessions`; `GET /api/v1/writing/recognition/sessions/{sessionId}`; `PUT /api/v1/writing/recognition/sessions/{sessionId}/submission`; `GET /api/v1/writing/recognition/sessions/{sessionId}/result` |
+| Ngữ pháp | `GET /api/v1/reading/grammar-topics`; `GET /api/v1/reading/grammar-topics/{code}`; `GET /api/v1/reading/me/grammar-summary`; `PUT /api/v1/reading/me/grammar-topics/{code}/state` |
+| Phát âm | `GET /api/v1/pronunciation/stages`; `GET /api/v1/pronunciation/sounds`; `GET /api/v1/pronunciation/stages/{code}/lessons`; `GET /api/v1/pronunciation/lessons/{code}`; `POST /api/v1/pronunciation/sessions`; `GET /api/v1/pronunciation/sessions/{sessionId}`; `PUT /api/v1/pronunciation/sessions/{sessionId}/submission` |
+| Góc học | `GET /api/v1/study-room/collections`; `GET /api/v1/study-room/collections/{code}/lessons` |
+| Nhật ký | `GET /api/v1/journal/me/postcards`; `GET /api/v1/journal/me/stickers`; `GET, POST /api/v1/journal/me/entries`; `GET, PUT, DELETE /api/v1/journal/me/entries/{entryId}` |
+| Hành trình | `GET /api/v1/achievements/me/summary`; `GET /api/v1/achievements/me/journey`; `GET /api/v1/achievements/me/badges` |
+
+Khu vườn tiếp tục dùng `GET /api/v1/writing/me/garden`. TOPIK và video dùng các
+luồng hiện có bên dưới. Không tạo một API mới cho mỗi tab hoặc nút giao diện.
+
+### Ràng buộc triển khai
+
+- Các thao tác mới yêu cầu phiên LEARNER; thao tác ghi yêu cầu `X-CSRF-Token`.
+  Lịch sử, nhật ký và phiên học chỉ thuộc người gọi; trả 404 khi không thuộc quyền sở hữu.
+- Danh sách dùng `page` từ 0 và `size` từ 1 đến 100. Từ khóa tối đa 200 ký tự.
+- Ngữ pháp lọc theo level 1–6, category, q và trạng thái cá nhân. Level là nhóm
+  nội dung ôn TOPIK của ứng dụng, không tuyên bố danh mục ngữ pháp chính thức.
+- Nhận diện hỗ trợ MEANING/LISTENING và 5/10/20 câu. Thiếu câu hỏi trả 409;
+  không âm thầm giảm số câu. Không lộ đáp án trước khi nộp; server kiểm tra đáp án.
+- Hoàn tất phiên phải idempotent; chỉ cộng XP một lần. Client không được ghi trực tiếp
+  streak, XP, huy hiệu hoặc trạng thái mở khóa. Streak tính theo múi giờ tài khoản.
+- Phát âm hiện là luyện nghe và tự xác nhận đã luyện; không tuyên bố chấm giọng tự động.
+- Góc học tổng hợp dữ liệu của module sở hữu. Không tạo bản sao kết quả hay tự thay đổi
+  tiến độ module. Chuyển tab vẫn ở trong Góc học.
+- Nhật ký viết giới hạn tiêu đề 150 ký tự, nội dung 10.000 ký tự; ngày theo ISO date.
+  Postcard và sticker được mở khóa từ kết quả học hợp lệ.
+
 ## Đối chiếu và quyết định thiết kế
 
 | Phần | Điều chỉnh theo spec |
