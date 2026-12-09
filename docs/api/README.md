@@ -1,130 +1,108 @@
-# Hợp đồng API Korean Learning
+# API Korean Learning
 
-Đặc tả dựa trên 80 use case trong `phan-tich-nghiep-vu-luyen-tieng-han (2).md` và schema MySQL Korean Learning. [OpenAPI JSON](openapi.json) mô tả request, response, tham số và quyền cho từng endpoint. Hiện `GET /api/health` đã chạy. Các endpoint `/api/v1` ở trạng thái thiết kế.
+Hợp đồng [OpenAPI 3.0](openapi.json) được dựng từ [spec tổng quan bốn workflow](../../../specs/000-korean-learning/overview.md) và [danh mục 84 UC](../../../specs/000-korean-learning/tong-hop-luong-va-use-case.md).
 
-## Swagger UI
+Controller hiện có là `GET /api/health`. Các API nghiệp vụ trong bảng có trạng thái **planned**. Khi backend chạy, Swagger UI đọc hợp đồng tại `http://localhost:8080/swagger-ui.html`.
 
-Khi backend chạy, mở [Swagger UI](http://localhost:8080/swagger-ui.html). Swagger UI tải đặc tả từ [/docs/openapi.json](http://localhost:8080/docs/openapi.json). Dùng **Try it out** với **GET /api/health** để kiểm tra.
+## Đối chiếu và quyết định thiết kế
 
-## Quy ước
+| Phần | Điều chỉnh theo spec |
+| --- | --- |
+| Nền tảng | UC01–UC08 được ánh xạ lại. Chọn `EXPERT` làm mã kỹ thuật cho Expert, thay `AUTHOR` trong hợp đồng cũ. Cấp `EXPERT` và `MANAGER` theo module; `ADMIN` quản lý tài khoản và quyền. |
+| Duyệt | Mỗi module có gửi, rút, hàng chờ, chi tiết, trả sửa, duyệt đồng thời công bố và ẩn. Dùng revision với `If-Match`. Người duyệt khác người soạn. |
+| Writing | Bài học ghim phiên bản và hoàn tất khi đủ mục bắt buộc. Tạo lịch ôn sau học. UC24, UC25 vẫn có API dù nằm ngoài số transaction của workflow chính. |
+| Reading | Bài đọc, chú giải, ngữ pháp, bài tập và kết quả thuộc module Reading. Điểm thấp vẫn có thể hoàn thành bài khi đã nộp đủ bài tập bắt buộc. |
+| TOPIK | Mở lượt có hoặc không tính giờ. Nộp và hết giờ chốt một kết quả. Luyện theo dạng mở độc lập. |
+| Video | Phụ đề theo timestamp, lưu vị trí, nghe chép và shadowing. Hỗ trợ bản thu hoặc tự xác nhận. Chỉ đủ mục bắt buộc mới Completed. |
+| Tương thích FE | Giữ `GET /api/health`, `GET /api/v1/catalog/hangul` và `GET /api/v1/catalog/hangul/{code}/strokes`. Hai đường Hangul vẫn cần controller. |
 
-- FE gọi URL tương đối qua proxy Vite. Backend dev dùng cổng `8080`, frontend dev dùng cổng `5173`.
-- Học liệu dùng `code` ổn định. Lượt học dùng UUID. ID MySQL kiểu BIGINT được biểu diễn bằng chuỗi trong JSON.
-- Danh sách dùng `page` bắt đầu từ 0 và `size` mặc định 20, tối đa 100. Response có `items`, `page`, `size`, `hasNext`.
-- Lỗi có `code`, `message` và `fieldErrors` khi có lỗi trường. Dùng 400 cho đầu vào sai, 401 cho phiên thiếu/hết hạn, 403 cho sai quyền hoặc CSRF, 404 cho tài nguyên không khả dụng hoặc lượt không thuộc người gọi và 409 cho xung đột.
-- Tài khoản bản sau dùng cookie phiên `KL_SESSION` HttpOnly, SameSite=Lax và Secure trên HTTPS. Hàm đăng nhập và `GET /me` trả CSRF token qua header. FE gửi `X-CSRF-Token` khi ghi dữ liệu bằng phiên. API đăng nhập chỉ nhận request JSON cùng origin. Quyền AUTHOR và ADMIN kiểm tra ở BE. Quyền truy cập dữ liệu cá nhân dựa trên phiên.
-- Bản đầu dùng học liệu đóng gói hoặc GET danh mục công khai khi có backend. Tiến độ Guest ở IndexedDB. Bộ câu hỏi khách đóng gói sẵn đáp án để chấm cục bộ. Endpoint chấm có tài khoản dùng bằng chứng và đáp án phía server.
+Mỗi module dùng dữ liệu, tài nguyên và báo cáo riêng. Phân quyền và định danh dùng chung. Các API danh sách phân trang từ 0. Xác thực bằng cookie phiên, kèm CSRF token khi ghi dữ liệu qua phiên. Dữ liệu nháp, lịch sử cá nhân và đáp án áp dụng kiểm tra quyền ở BE. Trạng thái 409 dùng khi xung đột revision hoặc trạng thái.
 
-## Quy tắc xử lý
+Các số **57 / 65 / 61 / 63** trong spec là transaction theo quy ước của nhóm. Một API có thể phục vụ nhiều tương tác UI, và một UC có thể cần nhiều API. Bảng dưới liệt kê hợp đồng theo UC.
 
-- Danh mục chỉ trả học liệu đã xuất bản. Chuẩn hóa Hangul về NFC khi ghi và khi tìm. Lọc nghĩa tiếng Việt theo collation đã chọn. Audio được trả cùng mục học.
-- Luyện viết ghim phiên bản và thứ tự mẫu nét. Kiểm tra từng nét, tăng lỗi khi sai, chỉ ghi hoàn thành khi đủ nét. `revision` ngăn request cũ từ trước lần viết lại. Cùng `operationId` và payload trả kết quả cũ. Payload khác dùng lại mã trả 409.
-- Bài luyện thường chấm ngay sau khi trả lời. Đáp án được chốt một lần cho từng vị trí. Khi nộp, yêu cầu ít nhất một câu đã trả lời, đánh dấu các câu còn lại là bỏ qua và lưu một kết quả. Thoát bài dở chuyển sang ABANDONED. Làm lại tạo lượt mới.
-- TOPIK I lấy thời lượng từ bộ đề. Backend dùng thời gian server để khóa việc sửa câu trả lời sau hạn. Công bố điểm theo phần và đáp án sau khi chốt. Trước khi chốt chỉ trả đề và xác nhận đã lưu câu trả lời.
-- Lần đầu hoàn thành hoặc thêm mục thủ công đặt lịch ôn sau 1 ngày. Các lượt đúng đến hạn liên tiếp dời lịch sau 3, 7, rồi 14 ngày. Sai đặt lại chuỗi và đến hạn ngay. Bỏ qua giữ lịch. Các cuộc gọi ôn trên server khóa bản ghi theo người học và mục, kiểm tra phiên bản lịch và bằng chứng của chính lượt đó. Hai tab gửi cùng phiên bản chỉ áp dụng một lần.
-- Nộp bài và ghi kết quả dùng transaction. Streak lấy ngày địa phương từ các lượt hoàn thành hợp lệ và đếm mỗi ngày một lần.
-- Nhập dữ liệu khách cần xác nhận. Giữ lịch trên server khi trùng hồ sơ ôn, nhập lịch sử hợp lệ theo UUID và ghim phiên bản gốc. Dùng lại batch ID với dữ liệu khác trả 409. Cách xử lý xung đột này là đề xuất triển khai.
-- Sửa câu hỏi tạo phiên bản nháp. Chỉ chuyển phiên bản dùng cho lượt mới khi xuất bản. Câu chọn đáp án cần ít nhất hai phương án và đúng một đáp án. Câu nghe cần audio. Dạng điền và xếp câu dùng danh sách đáp án được chấp nhận.
-- Khóa tài khoản phải thu hồi phiên và ghi nhật ký cùng transaction. Khi mở khóa, tài khoản chưa xác minh trở lại trạng thái chờ xác minh.
-
-## Đối chiếu schema trước khi triển khai
-
-| Nghiệp vụ | Thay đổi hoặc lựa chọn cần chốt |
-|---|---|
-| Phiên đăng nhập | Tái sử dụng `user_sessions`. Quyết định định dạng lưu hash của token cookie và cách phát/hết hạn CSRF token. |
-| Nội dung nhập môn | Chọn một `content_items.stable_code` đã xuất bản trong cấu hình. |
-| Viết trực tuyến | Bổ sung trạng thái theo vị trí, revision, deadline và khóa chống lặp operation ID để triển khai API kiểm tra từng nét. Schema hiện có đủ chỗ lưu tổng lượt viết. |
-| Ôn trực tuyến | Lưu danh sách mục đã chọn của phiên và con trỏ hiện tại. Chốt cách nối nhiệm vụ ôn với đúng attempt và item. |
-| Xuất bản câu hỏi | Bổ sung tham chiếu phiên bản đang công bố hoặc quy tắc chọn một version công bố duy nhất. |
-| Import khách | Phiên bản nội dung trong bộ dữ liệu Guest phải đối chiếu được với server. Giới hạn kích thước batch và kiểm tra timestamp trong triển khai. |
-
-## Ánh xạ 80 use case
-
-Đường dẫn trong bảng bỏ tiền tố `/api/v1`. Cột xử lý bổ sung ghi rõ phần chạy ở trình duyệt hoặc hành vi dùng chung.
-
-| UC | API | Xử lý bổ sung |
-|---|---|---|
-| UC01 | `POST /auth/register` |  |
-| UC02 | `POST /auth/email/verify` |  |
-| UC03 | `POST /auth/email/resend` |  |
-| UC04 | `POST /auth/login` |  |
-| UC05 | `POST /auth/logout` |  |
-| UC06 | `POST /auth/password/forgot` |  |
-| UC07 | `POST /auth/password/reset` |  |
-| UC08 | `PUT /me/password` |  |
-| UC09 | `GET /me` |  |
-| UC10 | `PATCH /me` |  |
-| UC11 | `GET /catalog/intro` |  |
-| UC12 | `GET /me/last-item`, `PUT /me/last-item` | Guest MVP: Đọc mục gần nhất từ IndexedDB. |
-| UC13 | `GET /me/suggestion` |  |
-| UC14 | `GET /catalog/hangul` |  |
-| UC15 | `GET /catalog/hangul` |  |
-| UC16 | `GET /catalog/vocabulary` |  |
-| UC17 | `GET /catalog/vocabulary`, `GET /catalog/topics` |  |
-| UC18 | `GET /catalog/search` |  |
-| UC19 | `GET /catalog/search` |  |
-| UC20 | `GET /catalog/hangul/{code}` |  |
-| UC21 | `GET /catalog/hangul/{code}/strokes` |  |
-| UC22 | `POST /writing/sessions`, `PUT /writing/sessions/{sessionId}/items/{position}/strokes/{strokeNo}`, `PUT /writing/sessions/{sessionId}/submission` | Guest MVP: Kiểm tra nét theo mẫu và lưu lượt hoàn thành trong IndexedDB. |
-| UC23 | `POST /writing/sessions`, `PUT /writing/sessions/{sessionId}/items/{position}/strokes/{strokeNo}`, `PUT /writing/sessions/{sessionId}/submission` | Guest MVP: Kiểm tra nét ở chế độ tự viết trong IndexedDB. |
-| UC24 | `GET /catalog/hangul/{code}/strokes` | Nút gợi ý phát lại dữ liệu từ API mẫu nét. Gợi ý là thao tác FE. |
-| UC25 | `POST /writing/sessions/{sessionId}/items/{position}/reset` | Guest MVP: Đặt lại nét của lượt đang làm. |
-| UC26 | `PUT /writing/sessions/{sessionId}/items/{position}/skip` | Guest MVP: Chuyển mục và giữ lịch sử hoàn thành như cũ. |
-| UC27 | `POST /writing/sessions`, `PUT /writing/sessions/{sessionId}/items/{position}/strokes/{strokeNo}`, `PUT /writing/sessions/{sessionId}/submission` |  |
-| UC28 | `POST /writing/sessions`, `PUT /writing/sessions/{sessionId}/submission` |  |
-| UC29 | `GET /catalog/vocabulary/{code}` |  |
-| UC30 | `GET /catalog/hangul/{code}` | FE phát audioUrl của Hangul. |
-| UC31 | `GET /catalog/vocabulary/{code}` | FE phát audioUrl của từ vựng. |
-| UC32 | `GET /catalog/vocabulary/{code}` | Câu ví dụ nằm trong Vocabulary.examples. |
-| UC33 | `GET /catalog/vocabulary/{code}` | FE phát audioUrl của câu ví dụ. |
-| UC34 | `PUT /me/favorites/{code}` |  |
-| UC35 | `DELETE /me/favorites/{code}` |  |
-| UC36 | `GET /me/favorites` |  |
-| UC37 | `POST /practice/attempts`, `GET /catalog/topics` | Guest MVP: Mở lượt từ bộ câu hỏi đi kèm dữ liệu bản đầu. |
-| UC38 | `PUT /practice/attempts/{attemptId}/answers/{position}` | Guest MVP: Chấm câu chọn nghĩa cục bộ. |
-| UC39 | `PUT /practice/attempts/{attemptId}/answers/{position}` | Guest MVP: Chấm câu nghe chọn từ cục bộ. |
-| UC40 | `PUT /practice/attempts/{attemptId}/answers/{position}` | Guest MVP: Đánh dấu bỏ qua. |
-| UC41 | `PUT /practice/attempts/{attemptId}/submission` | Guest MVP: Chốt một kết quả cho mỗi mã lượt. |
-| UC42 | `PUT /practice/attempts/{attemptId}/abandonment` | Guest MVP: Đóng lượt chưa nộp. |
-| UC43 | `GET /practice/attempts/{attemptId}/result` | Guest MVP: Đọc kết quả đã lưu. |
-| UC44 | `GET /practice/attempts/{attemptId}/result/incorrect-answers` | Guest MVP: Đọc lời giải từ phiên bản câu hỏi đã ghim. |
-| UC45 | `POST /practice/attempts/{attemptId}/retries` | Guest MVP: Tạo lượt mới cho cùng bộ câu. |
-| UC46 | `PUT /me/review-items/{code}` | Guest MVP: Tạo hồ sơ ôn cục bộ. |
-| UC47 | `GET /me/review-items` | Guest MVP: Lọc lịch đến hạn. |
-| UC48 | `POST /review/sessions` | Guest MVP: Mở phiên ôn cục bộ. |
-| UC49 | `PUT /review/sessions/{sessionId}/items/{code}/submission` | Guest MVP: Chấm và cập nhật lịch trong IndexedDB. |
-| UC50 | `PUT /review/sessions/{sessionId}/items/{code}/skip` | Guest MVP: Chuyển mục, giữ lịch ôn. |
-| UC51 | `GET /me/review-items` | Guest MVP: Lọc mục yếu. |
-| UC52 | `GET /me/learning-history` | Guest MVP: Đọc nhật ký theo ngày địa phương. |
-| UC53 | `GET /me/streak` | Guest MVP: Tính chuỗi từ các ngày có hoạt động hợp lệ. |
-| UC54 | `GET /me/review-items` | Guest MVP: Lọc mục có ít nhất ba lượt ôn đúng đến hạn liên tiếp. |
-| UC55 | `PUT /me/guest-imports/{batchId}` |  |
-| UC56 | `GET /catalog/grammar`, `GET /catalog/topics` |  |
-| UC57 | `GET /catalog/grammar/{code}` |  |
-| UC58 | `POST /practice/attempts`, `PUT /practice/attempts/{attemptId}/answers/{position}` |  |
-| UC59 | `POST /practice/attempts`, `PUT /practice/attempts/{attemptId}/answers/{position}` |  |
-| UC60 | `GET /topik-i/tests` |  |
-| UC61 | `POST /topik-i/tests/{code}/attempts`, `PUT /topik-i/attempts/{attemptId}/answers/{position}` |  |
-| UC62 | `PUT /topik-i/attempts/{attemptId}/submission` | Backend tự chốt khi hết giờ, kể cả khi FE không gọi nộp. |
-| UC63 | `GET /topik-i/attempts/{attemptId}/result` |  |
-| UC64 | `POST /author/hangul` |  |
-| UC65 | `PUT /author/hangul/{code}` |  |
-| UC66 | `POST /author/vocabulary` |  |
-| UC67 | `PUT /author/vocabulary/{code}` |  |
-| UC68 | `PUT /author/content/{code}/audio` |  |
-| UC69 | `POST /author/questions` |  |
-| UC70 | `POST /author/questions/{code}/versions` |  |
-| UC71 | `PUT /author/content/{code}/visibility`, `PUT /author/questions/{code}/visibility` |  |
-| UC72 | `PUT /author/content/{code}/visibility`, `PUT /author/questions/{code}/visibility` |  |
-| UC73 | `POST /author/grammar` |  |
-| UC74 | `PUT /author/grammar/{code}` |  |
-| UC75 | `GET /admin/users` |  |
-| UC76 | `GET /admin/users` |  |
-| UC77 | `PUT /admin/users/{userId}/role` |  |
-| UC78 | `PUT /admin/users/{userId}/lock` |  |
-| UC79 | `DELETE /admin/users/{userId}/lock` |  |
-| UC80 | `GET /admin/audit-logs` |  |
-
-## Nguồn
-
-- [OpenAPI 3.0.3](https://spec.openapis.org/oas/v3.0.3.html)
+| UC | Use case | API |
+| --- | --- | --- |
+| UC01 | Đăng ký tài khoản | `POST /api/v1/auth/register` |
+| UC02 | Đăng nhập | `POST /api/v1/auth/login` |
+| UC03 | Đăng xuất | `DELETE /api/v1/auth/session` |
+| UC04 | Yêu cầu đặt lại mật khẩu | `POST /api/v1/auth/password-recovery` |
+| UC05 | Đặt lại mật khẩu | `POST /api/v1/auth/password-reset` |
+| UC06 | Xem và cập nhật hồ sơ | `GET /api/v1/me`<br>`PATCH /api/v1/me` |
+| UC07 | Thiết lập tùy chọn chung | `GET /api/v1/me/preferences`<br>`PUT /api/v1/me/preferences` |
+| UC08 | Quản lý tài khoản và quyền theo mô-đun | `GET /api/v1/admin/accounts`<br>`GET /api/v1/admin/accounts/{userId}`<br>`PUT /api/v1/admin/accounts/{userId}/lock`<br>`DELETE /api/v1/admin/accounts/{userId}/lock`<br>`PUT /api/v1/admin/accounts/{userId}/module-grants` |
+| UC09 | Quản lý chữ Hangul và mẫu nét | `GET /api/v1/writing/expert/lessons`<br>`POST /api/v1/writing/expert/lessons`<br>`GET /api/v1/writing/expert/lessons/{code}`<br>`PUT /api/v1/writing/expert/lessons/{code}`<br>`DELETE /api/v1/writing/expert/lessons/{code}`<br>`GET /api/v1/writing/expert/hangul`<br>`POST /api/v1/writing/expert/hangul`<br>`GET /api/v1/writing/expert/hangul/{code}`<br>`PUT /api/v1/writing/expert/hangul/{code}`<br>`DELETE /api/v1/writing/expert/hangul/{code}` |
+| UC10 | Quản lý bộ từ luyện viết | `GET /api/v1/writing/expert/lessons`<br>`POST /api/v1/writing/expert/lessons`<br>`GET /api/v1/writing/expert/lessons/{code}`<br>`PUT /api/v1/writing/expert/lessons/{code}`<br>`DELETE /api/v1/writing/expert/lessons/{code}`<br>`GET /api/v1/writing/expert/vocabulary-decks`<br>`POST /api/v1/writing/expert/vocabulary-decks`<br>`GET /api/v1/writing/expert/vocabulary-decks/{code}`<br>`PUT /api/v1/writing/expert/vocabulary-decks/{code}`<br>`DELETE /api/v1/writing/expert/vocabulary-decks/{code}` |
+| UC11 | Quản lý chính sách ôn nhớ | `GET /api/v1/writing/expert/review-policies`<br>`POST /api/v1/writing/expert/review-policies`<br>`GET /api/v1/writing/expert/review-policies/{code}`<br>`PUT /api/v1/writing/expert/review-policies/{code}`<br>`DELETE /api/v1/writing/expert/review-policies/{code}` |
+| UC12 | Gắn và kiểm tra âm mẫu | `PUT /api/v1/writing/expert/hangul/{code}/audio`<br>`GET /api/v1/writing/expert/hangul/{code}/audio`<br>`PUT /api/v1/writing/expert/vocabulary-decks/{code}/words/{wordCode}/audio`<br>`GET /api/v1/writing/expert/vocabulary-decks/{code}/words/{wordCode}/audio` |
+| UC13 | Xem trước và làm thử bộ học | `GET /api/v1/writing/expert/lessons`<br>`POST /api/v1/writing/expert/lessons`<br>`GET /api/v1/writing/expert/lessons/{code}`<br>`PUT /api/v1/writing/expert/lessons/{code}`<br>`DELETE /api/v1/writing/expert/lessons/{code}`<br>`POST /api/v1/writing/expert/lessons/{code}/versions/{versionId}/trial`<br>`GET /api/v1/writing/expert/lessons/{code}/versions/{versionId}/preview` |
+| UC14 | Gửi duyệt, kiểm duyệt và phát hành bộ học | `PUT /api/v1/writing/expert/lessons/{code}/versions/{versionId}/review-request`<br>`DELETE /api/v1/writing/expert/lessons/{code}/versions/{versionId}/review-request`<br>`GET /api/v1/writing/manager/review-requests`<br>`GET /api/v1/writing/manager/review-requests/{versionId}`<br>`PUT /api/v1/writing/manager/review-requests/{versionId}/approval`<br>`PUT /api/v1/writing/manager/review-requests/{versionId}/changes-request`<br>`PUT /api/v1/writing/manager/versions/{versionId}/hidden`<br>`GET /api/v1/writing/expert/versions/{versionId}/review-history`<br>`GET /api/v1/writing/manager/versions/{versionId}/review-history` |
+| UC15 | Tìm và chọn bộ học | `GET /api/v1/writing/lessons`<br>`GET /api/v1/writing/lessons/{code}` |
+| UC16 | Tra cứu chữ hoặc từ trong bộ học | `GET /api/v1/writing/lessons/{code}`<br>`GET /api/v1/catalog/hangul`<br>`GET /api/v1/writing/lessons/{code}/items/{itemCode}` |
+| UC17 | Luyện viết theo mẫu | `GET /api/v1/catalog/hangul`<br>`GET /api/v1/catalog/hangul/{code}/strokes`<br>`POST /api/v1/writing/lessons/{code}/attempts`<br>`PUT /api/v1/writing/attempts/{attemptId}/items/{itemCode}/stroke`<br>`GET /api/v1/writing/attempts/{attemptId}` |
+| UC18 | Tự viết không có gợi ý | `POST /api/v1/writing/lessons/{code}/attempts`<br>`PUT /api/v1/writing/attempts/{attemptId}/items/{itemCode}/stroke`<br>`GET /api/v1/writing/attempts/{attemptId}` |
+| UC19 | Thực hiện thử thách viết tính giờ | `POST /api/v1/writing/lessons/{code}/attempts`<br>`PUT /api/v1/writing/attempts/{attemptId}/items/{itemCode}/stroke`<br>`PUT /api/v1/writing/attempts/{attemptId}/submission` |
+| UC20 | Luyện nhận diện chữ hoặc âm | `POST /api/v1/writing/lessons/{code}/attempts`<br>`PUT /api/v1/writing/attempts/{attemptId}/recognition` |
+| UC21 | Xem kết quả phiên học | `PUT /api/v1/writing/attempts/{attemptId}/submission`<br>`GET /api/v1/writing/attempts/{attemptId}/result` |
+| UC22 | Chọn mục đến hạn để ôn | `GET /api/v1/writing/review-items` |
+| UC23 | Thực hiện phiên ôn và cập nhật lịch | `POST /api/v1/writing/review-sessions`<br>`PUT /api/v1/writing/review-sessions/{attemptId}/submission` |
+| UC24 | Thiết lập mục tiêu học của mô-đun | `GET /api/v1/writing/me/goal`<br>`PUT /api/v1/writing/me/goal` |
+| UC25 | Theo dõi khu vườn và mức thuộc | `GET /api/v1/writing/me/garden` |
+| UC26 | Tra cứu lịch sử học và ôn | `PUT /api/v1/writing/attempts/{attemptId}/submission`<br>`GET /api/v1/writing/attempts`<br>`GET /api/v1/writing/attempts/{attemptId}` |
+| UC27 | Theo dõi và xuất báo cáo học viết | `GET /api/v1/writing/manager/reports`<br>`GET /api/v1/writing/manager/reports/export` |
+| UC28 | Quản lý bài đọc và chú giải | `GET /api/v1/reading/expert/lessons`<br>`POST /api/v1/reading/expert/lessons`<br>`GET /api/v1/reading/expert/lessons/{code}`<br>`PUT /api/v1/reading/expert/lessons/{code}`<br>`DELETE /api/v1/reading/expert/lessons/{code}` |
+| UC29 | Quản lý chủ điểm ngữ pháp | `GET /api/v1/reading/expert/grammar-topics`<br>`POST /api/v1/reading/expert/grammar-topics`<br>`GET /api/v1/reading/expert/grammar-topics/{code}`<br>`PUT /api/v1/reading/expert/grammar-topics/{code}`<br>`DELETE /api/v1/reading/expert/grammar-topics/{code}` |
+| UC30 | Quản lý bài tập đọc và ngữ pháp | `GET /api/v1/reading/expert/exercises`<br>`POST /api/v1/reading/expert/exercises`<br>`GET /api/v1/reading/expert/exercises/{code}`<br>`PUT /api/v1/reading/expert/exercises/{code}`<br>`DELETE /api/v1/reading/expert/exercises/{code}` |
+| UC31 | Gắn và kiểm tra tài nguyên bài đọc | `PUT /api/v1/reading/expert/lessons/{code}/asset`<br>`GET /api/v1/reading/expert/lessons/{code}/asset` |
+| UC32 | Liên kết ngữ pháp với bài đọc | `PUT /api/v1/reading/expert/lessons/{code}/grammar-links`<br>`GET /api/v1/reading/expert/lessons/{code}/grammar-links` |
+| UC33 | Xem trước bài đọc và bài tập | `POST /api/v1/reading/expert/lessons/{code}/versions/{versionId}/trial`<br>`GET /api/v1/reading/expert/lessons/{code}/versions/{versionId}/preview` |
+| UC34 | Gửi duyệt, kiểm duyệt và phát hành bài đọc | `PUT /api/v1/reading/expert/lessons/{code}/versions/{versionId}/review-request`<br>`DELETE /api/v1/reading/expert/lessons/{code}/versions/{versionId}/review-request`<br>`GET /api/v1/reading/manager/review-requests`<br>`GET /api/v1/reading/manager/review-requests/{versionId}`<br>`PUT /api/v1/reading/manager/review-requests/{versionId}/approval`<br>`PUT /api/v1/reading/manager/review-requests/{versionId}/changes-request`<br>`PUT /api/v1/reading/manager/versions/{versionId}/hidden`<br>`GET /api/v1/reading/expert/versions/{versionId}/review-history`<br>`GET /api/v1/reading/manager/versions/{versionId}/review-history` |
+| UC35 | Tìm và chọn bài đọc theo trình độ | `GET /api/v1/reading/lessons`<br>`GET /api/v1/reading/lessons/{code}` |
+| UC36 | Đọc bài với chú thích tùy chọn | `GET /api/v1/reading/lessons/{code}` |
+| UC37 | Tra cứu nghĩa trong ngữ cảnh | `GET /api/v1/reading/lessons/{code}/annotations/{annotationCode}` |
+| UC38 | Học chủ điểm ngữ pháp liên quan | `GET /api/v1/reading/lessons/{code}/grammar/{topicCode}` |
+| UC39 | Làm bài tập ứng dụng ngữ pháp | `POST /api/v1/reading/lessons/{code}/attempts`<br>`PUT /api/v1/reading/attempts/{attemptId}/submission` |
+| UC40 | Làm bài kiểm tra đọc hiểu | `POST /api/v1/reading/lessons/{code}/attempts`<br>`PUT /api/v1/reading/attempts/{attemptId}/submission` |
+| UC41 | Xem kết quả và lời giải đọc hiểu | `PUT /api/v1/reading/attempts/{attemptId}/submission`<br>`GET /api/v1/reading/attempts/{attemptId}/result` |
+| UC42 | Quản lý ghi chú bài đọc cá nhân | `GET /api/v1/reading/lessons/{code}/notes`<br>`POST /api/v1/reading/lessons/{code}/notes`<br>`GET /api/v1/reading/lessons/{code}/notes/{noteId}`<br>`PUT /api/v1/reading/lessons/{code}/notes/{noteId}`<br>`DELETE /api/v1/reading/lessons/{code}/notes/{noteId}` |
+| UC43 | Đưa chủ điểm chưa vững vào lịch ôn | `PUT /api/v1/reading/me/review-items/{code}` |
+| UC44 | Ôn ngữ pháp đến hạn | `GET /api/v1/reading/me/review-items`<br>`POST /api/v1/reading/review-sessions`<br>`PUT /api/v1/reading/review-sessions/{attemptId}/submission` |
+| UC45 | Theo dõi tiến độ đọc và ngữ pháp | `GET /api/v1/reading/lessons/{code}/progress`<br>`GET /api/v1/reading/attempts` |
+| UC46 | Phân tích hiệu quả bài đọc | `GET /api/v1/reading/manager/reports`<br>`GET /api/v1/reading/manager/reports/export` |
+| UC47 | Quản lý câu hỏi thi TOPIK | `GET /api/v1/topik/expert/questions`<br>`POST /api/v1/topik/expert/questions`<br>`GET /api/v1/topik/expert/questions/{code}`<br>`PUT /api/v1/topik/expert/questions/{code}`<br>`DELETE /api/v1/topik/expert/questions/{code}` |
+| UC48 | Quản lý đề thi và cấu trúc chấm | `GET /api/v1/topik/expert/tests`<br>`POST /api/v1/topik/expert/tests`<br>`GET /api/v1/topik/expert/tests/{code}`<br>`PUT /api/v1/topik/expert/tests/{code}`<br>`DELETE /api/v1/topik/expert/tests/{code}` |
+| UC49 | Quản lý bộ luyện theo dạng | `GET /api/v1/topik/expert/practice-sets`<br>`POST /api/v1/topik/expert/practice-sets`<br>`GET /api/v1/topik/expert/practice-sets/{code}`<br>`PUT /api/v1/topik/expert/practice-sets/{code}`<br>`DELETE /api/v1/topik/expert/practice-sets/{code}` |
+| UC50 | Nhập và kiểm tra câu hỏi hàng loạt | `GET /api/v1/topik/expert/question-imports/template`<br>`POST /api/v1/topik/expert/question-imports`<br>`PUT /api/v1/topik/expert/question-imports/{importId}/confirmation` |
+| UC51 | Gắn và kiểm tra âm thanh đề thi | `PUT /api/v1/topik/expert/questions/{code}/audio`<br>`GET /api/v1/topik/expert/questions/{code}/audio` |
+| UC52 | Làm thử đề trước khi công bố | `POST /api/v1/topik/expert/tests/{code}/versions/{versionId}/trial`<br>`GET /api/v1/topik/expert/tests/{code}/versions/{versionId}/preview` |
+| UC53 | Gửi duyệt, kiểm duyệt và phát hành đề | `PUT /api/v1/topik/expert/tests/{code}/versions/{versionId}/review-request`<br>`DELETE /api/v1/topik/expert/tests/{code}/versions/{versionId}/review-request`<br>`GET /api/v1/topik/manager/review-requests`<br>`GET /api/v1/topik/manager/review-requests/{versionId}`<br>`PUT /api/v1/topik/manager/review-requests/{versionId}/approval`<br>`PUT /api/v1/topik/manager/review-requests/{versionId}/changes-request`<br>`PUT /api/v1/topik/manager/versions/{versionId}/hidden`<br>`GET /api/v1/topik/expert/versions/{versionId}/review-history`<br>`GET /api/v1/topik/manager/versions/{versionId}/review-history` |
+| UC54 | Tìm và chọn đề TOPIK | `GET /api/v1/topik/tests`<br>`GET /api/v1/topik/tests/{code}` |
+| UC55 | Chọn chế độ và bắt đầu lượt thi | `POST /api/v1/topik/tests/{code}/attempts` |
+| UC56 | Làm phần nghe TOPIK | `GET /api/v1/topik/attempts/{attemptId}/sections/{sectionCode}`<br>`PUT /api/v1/topik/attempts/{attemptId}/sections/{sectionCode}/answers` |
+| UC57 | Làm phần đọc TOPIK | `GET /api/v1/topik/attempts/{attemptId}/sections/{sectionCode}`<br>`PUT /api/v1/topik/attempts/{attemptId}/sections/{sectionCode}/answers` |
+| UC58 | Rà soát bài trước khi nộp | `GET /api/v1/topik/attempts/{attemptId}/review`<br>`PUT /api/v1/topik/attempts/{attemptId}/flags` |
+| UC59 | Nộp và chốt lượt thi | `PUT /api/v1/topik/attempts/{attemptId}/submission` |
+| UC60 | Xem kết quả theo kỹ năng | `GET /api/v1/topik/attempts/{attemptId}/result` |
+| UC61 | Xem lời giải câu thi | `GET /api/v1/topik/attempts/{attemptId}/explanations` |
+| UC62 | Thiết lập phiên luyện theo dạng | `POST /api/v1/topik/practice-attempts` |
+| UC63 | Hoàn thành phiên luyện theo dạng | `PUT /api/v1/topik/practice-attempts/{attemptId}/answers`<br>`PUT /api/v1/topik/practice-attempts/{attemptId}/submission`<br>`GET /api/v1/topik/practice-attempts/{attemptId}/result` |
+| UC64 | Tra cứu và so sánh lịch sử thi | `GET /api/v1/topik/attempts`<br>`GET /api/v1/topik/attempt-comparisons` |
+| UC65 | Phân tích chất lượng đề thi | `GET /api/v1/topik/manager/reports`<br>`GET /api/v1/topik/manager/reports/export` |
+| UC66 | Quản lý bài học video | `GET /api/v1/video/expert/lessons`<br>`POST /api/v1/video/expert/lessons`<br>`GET /api/v1/video/expert/lessons/{code}`<br>`PUT /api/v1/video/expert/lessons/{code}`<br>`DELETE /api/v1/video/expert/lessons/{code}` |
+| UC67 | Quản lý đoạn phụ đề có timestamp | `GET /api/v1/video/expert/subtitles`<br>`POST /api/v1/video/expert/subtitles`<br>`GET /api/v1/video/expert/subtitles/{code}`<br>`PUT /api/v1/video/expert/subtitles/{code}`<br>`DELETE /api/v1/video/expert/subtitles/{code}` |
+| UC68 | Quản lý hướng dẫn luyện video | `GET /api/v1/video/expert/guides`<br>`POST /api/v1/video/expert/guides`<br>`GET /api/v1/video/expert/guides/{code}`<br>`PUT /api/v1/video/expert/guides/{code}`<br>`DELETE /api/v1/video/expert/guides/{code}` |
+| UC69 | Nhập phụ đề từ văn bản hoặc tệp | `POST /api/v1/video/expert/lessons/{code}/subtitle-imports`<br>`PUT /api/v1/video/expert/lessons/{code}/subtitle-imports/{importId}/confirmation` |
+| UC70 | Bổ sung bản dịch song ngữ | `PUT /api/v1/video/expert/subtitles/{code}/translation`<br>`GET /api/v1/video/expert/subtitles/{code}/translation` |
+| UC71 | Kiểm tra đồng bộ video và phụ đề | `POST /api/v1/video/expert/lessons/{code}/versions/{versionId}/trial`<br>`GET /api/v1/video/expert/lessons/{code}/versions/{versionId}/preview` |
+| UC72 | Gửi duyệt, kiểm duyệt và phát hành video | `PUT /api/v1/video/expert/lessons/{code}/versions/{versionId}/review-request`<br>`DELETE /api/v1/video/expert/lessons/{code}/versions/{versionId}/review-request`<br>`GET /api/v1/video/manager/review-requests`<br>`GET /api/v1/video/manager/review-requests/{versionId}`<br>`PUT /api/v1/video/manager/review-requests/{versionId}/approval`<br>`PUT /api/v1/video/manager/review-requests/{versionId}/changes-request`<br>`PUT /api/v1/video/manager/versions/{versionId}/hidden`<br>`GET /api/v1/video/expert/versions/{versionId}/review-history`<br>`GET /api/v1/video/manager/versions/{versionId}/review-history` |
+| UC73 | Tìm và chọn bài video | `GET /api/v1/video/lessons`<br>`GET /api/v1/video/lessons/{code}` |
+| UC74 | Xem hướng dẫn và bắt đầu phiên video | `GET /api/v1/video/lessons/{code}`<br>`POST /api/v1/video/lessons/{code}/sessions` |
+| UC75 | Học video với phụ đề song ngữ | `GET /api/v1/video/sessions/{sessionId}/playback`<br>`PUT /api/v1/video/sessions/{sessionId}/position` |
+| UC76 | Luyện nghe lặp theo đoạn | `PUT /api/v1/video/sessions/{sessionId}/segments/{segmentCode}/listening` |
+| UC77 | Ghi âm và tự đối chiếu shadowing | `POST /api/v1/video/sessions/{sessionId}/segments/{segmentCode}/recordings`<br>`PUT /api/v1/video/sessions/{sessionId}/segments/{segmentCode}/shadowing` |
+| UC78 | Nghe chép theo phụ đề | `GET /api/v1/video/sessions/{sessionId}/segments/{segmentCode}/dictation`<br>`PUT /api/v1/video/sessions/{sessionId}/segments/{segmentCode}/dictation` |
+| UC79 | Đánh dấu và mở lại đoạn cần luyện | `PUT /api/v1/video/me/bookmarks/{segmentCode}`<br>`DELETE /api/v1/video/me/bookmarks/{segmentCode}`<br>`GET /api/v1/video/me/bookmarks` |
+| UC80 | Ghi và sửa ghi chú theo đoạn | `GET /api/v1/video/sessions/{sessionId}/segments/{segmentCode}/note`<br>`PUT /api/v1/video/sessions/{sessionId}/segments/{segmentCode}/note` |
+| UC81 | Tiếp tục bài video đang học | `PUT /api/v1/video/sessions/{sessionId}/position`<br>`GET /api/v1/video/sessions/{sessionId}` |
+| UC82 | Hoàn thành phiên học video | `PUT /api/v1/video/sessions/{sessionId}/submission` |
+| UC83 | Tra cứu tiến độ và bản thu cũ | `GET /api/v1/video/sessions/{sessionId}`<br>`GET /api/v1/video/sessions`<br>`GET /api/v1/video/sessions/{sessionId}/recordings` |
+| UC84 | Phân tích hiệu quả bài video | `GET /api/v1/video/manager/reports`<br>`GET /api/v1/video/manager/reports/export` |
