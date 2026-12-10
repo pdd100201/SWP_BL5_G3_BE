@@ -7,17 +7,24 @@ và Service/Impl trong module tương ứng. Hợp đồng của 28 thao tác m�
 implemented để phản ánh code hiện có. Trạng thái này không xác nhận đã kiểm thử HTTP
 trên database triển khai.
 
-Migration `V3__learner_features.sql` bổ sung `learning_resources`, `learner_documents`
-và `learner_activity`. Chưa áp dụng migration vào MySQL trong lần thay đổi này.
+Backend hiện dùng schema 18 bảng của `korean_learning_v2`. Flyway được tắt vì schema
+đã tạo thủ công. Các file migration cũ không được chạy vào DB v2.
 Danh sách mới trả rỗng khi chưa nhập nội dung published; phiên nhận diện trả 409
 nếu chưa đủ câu hỏi. Không đưa dữ liệu demo của FE vào DB tự động.
 
-Các resource_type dùng cho nội dung: grammar, recognition-question,
-pronunciation-stage, pronunciation-sound, pronunciation-lesson, study-collection,
-study-lesson, postcard, sticker, journey-stage, achievement-badge.
-`payload` phải tuân thủ schema response tương ứng trong OpenAPI; code của resource
-phải khớp trường code trong payload. Dữ liệu phục vụ câu hỏi nhận diện cần bổ sung
-mode, correctChoiceId và explanation; response phiên học loại bỏ khóa đáp án.
+Nội dung đọc từ `learning_items`, `lessons`, `lesson_items`, `writing_templates`,
+`questions`, `question_options`, `learning_collections`, `rewards`. Dữ liệu cá nhân
+lưu ở `journal_entries`, `item_progress`, `lesson_progress`, `learning_attempts`,
+`learning_events`, `user_rewards`. Không còn truy vấn ba bảng JSON cũ.
+
+Đăng ký, đăng nhập và hồ sơ dùng `users`; quyền theo module dùng `module_grants`.
+Đăng ký hiện tạo tài khoản ACTIVE, chưa triển khai xác minh email. Đăng nhập lưu
+Spring Security session bằng cookie JSESSIONID, các thao tác ghi yêu cầu CSRF.
+FE bật API mặc định; chỉ đặt VITE_LEARNING_CATALOG_API=false khi muốn dùng bản demo.
+
+Đã kiểm tra HTTP: đăng ký/đăng nhập, các danh mục học liệu, ngữ pháp, phát âm,
+góc học, nhật ký, hành trình; CRUD nhật ký và lưu nháp/công bố Hangul. Dữ liệu kiểm
+tra tạm đã được dọn. Chưa có kiểm thử toàn bộ luồng với nội dung thực tế đầy đủ.
 
 Nhận diện và phát âm ghi sự kiện hoàn tất có khóa duy nhất theo người dùng và phiên.
 Tổng XP và streak đọc từ sự kiện lưu trong DB. Các cấu hình roadmap, điều kiện huy

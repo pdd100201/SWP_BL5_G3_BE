@@ -1,31 +1,50 @@
 package com.koreanlearning.api.modules.auth.controller;
+
 import com.koreanlearning.api.modules.account.service.AccountService;
-import com.koreanlearning.api.modules.auth.service.DatabaseUserDetails;
-import jakarta.servlet.http.*;
-import org.springframework.security.authentication.*;
-import org.springframework.security.core.context.*;
-import org.springframework.security.crypto.factory.PasswordEncoderFactories;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.web.bind.annotation.*;
+import com.koreanlearning.api.modules.auth.dto.LoginRequest;
+import com.koreanlearning.api.modules.auth.dto.AuthSessionResponse;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.csrf.CsrfToken;
+import com.koreanlearning.api.modules.auth.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
-@RestController @RequestMapping("/api/v1/auth")
-public class AuthController{
- private final AccountService accounts;private final DatabaseUserDetails users;
- public AuthController(AccountService accounts,DatabaseUserDetails users){this.accounts=accounts;this.users=users;}
- @PostMapping("/register") @ResponseStatus(HttpStatus.ACCEPTED) public void register(@RequestBody JsonNode input){accounts.register(input);}
- @PostMapping("/login") public JsonNode login(@RequestBody JsonNode input,HttpServletRequest request,HttpServletResponse response){
-  String email=input.path("email").asString(""),password=input.path("password").asString("");
-  org.springframework.security.core.userdetails.UserDetails user;
-  try{user=users.loadUserByUsername(email);}catch(Exception e){throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid credentials");}
-  if(!user.isEnabled()||!PasswordEncoderFactories.createDelegatingPasswordEncoder().matches(password,user.getPassword()))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid credentials");
-  if(request.getSession(false)!=null)request.changeSessionId();
-  var context=SecurityContextHolder.createEmptyContext();
-  context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user,null,user.getAuthorities()));
-  SecurityContextHolder.setContext(context);
-  new HttpSessionSecurityContextRepository().saveContext(context,request,response);
-  return accounts.profile(user.getUsername());
- }
- @DeleteMapping("/session") @ResponseStatus(HttpStatus.NO_CONTENT) public void logout(HttpServletRequest request){var s=request.getSession(false);if(s!=null)s.invalidate();SecurityContextHolder.clearContext();}
+
+@RestController
+@RequestMapping("/api/v1/auth")
+public class AuthController {
+    private final AccountService accounts;
+    private final AuthService auth;
+
+    public AuthController(AccountService accounts, AuthService auth) {
+        this.accounts = accounts;
+        this.auth = auth;
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void register(@RequestBody JsonNode input) {
+        accounts.register(input);
+    }
+
+    @GetMapping("/session")
+    public AuthSessionResponse session(Authentication user, CsrfToken token, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return auth.session(user, token);
+    }
+
+    @PostMapping("/login")
+    public JsonNode login(@Valid @RequestBody LoginRequest input,
+            HttpServletRequest request, HttpServletResponse response) {
+        return auth.login(input, request, response);
+    }
+
+    @DeleteMapping("/session")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(HttpServletRequest request, HttpServletResponse response) {
+        auth.logout(request, response);
+    }
 }

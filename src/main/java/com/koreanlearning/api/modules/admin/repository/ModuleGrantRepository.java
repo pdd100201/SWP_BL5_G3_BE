@@ -13,8 +13,12 @@ public class ModuleGrantRepository{
   return Optional.of(json.writeValueAsString(modules));
  }
  @Transactional public void replace(String username,String modules){
+  // Row locking serializes grant changes for the selected manager.
   Long id=jdbc.queryForObject("SELECT id FROM users WHERE email=? AND role='MANAGER' FOR UPDATE",Long.class,username);
   jdbc.update("DELETE FROM module_grants WHERE user_id=?",id);
   for(var module:json.readTree(modules))jdbc.update("INSERT INTO module_grants(user_id,module_code) VALUES(?,?)",id,module.asString());
+ }
+ public Optional<String> firstManager(){
+  return jdbc.query("SELECT email FROM users WHERE role='MANAGER' ORDER BY id LIMIT 1",(r,n)->r.getString(1)).stream().findFirst();
  }
 }

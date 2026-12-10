@@ -39,24 +39,26 @@ public class ModuleGrantServiceImpl implements ModuleGrantService {
 
     @Override
     public ModuleGrants current() {
-        requireConfiguredManager();
-        List<String> modules = repository.find(managerEmail)
+        String email = configuredManager();
+        if (email.isBlank()) return new ModuleGrants("", List.of());
+        List<String> modules = repository.find(email)
                 .map(value -> json.readValue(value, new TypeReference<List<String>>() {})).orElse(defaults);
-        return new ModuleGrants(managerEmail, modules);
+        return new ModuleGrants(email, modules);
     }
 
     @Override
     public ModuleGrants replace(List<String> modules) {
-        requireConfiguredManager();
+        String email = configuredManager();
+        if (email.isBlank()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No manager account exists");
         if (!LearningContentService.KINDS.containsAll(modules)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown catalog module");
         }
         List<String> distinct = modules.stream().distinct().sorted().toList();
-        repository.replace(managerEmail, json.writeValueAsString(distinct));
-        return new ModuleGrants(managerEmail, distinct);
+        repository.replace(email, json.writeValueAsString(distinct));
+        return new ModuleGrants(email, distinct);
     }
 
-    private void requireConfiguredManager() {
-        if (managerEmail.isBlank()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Catalog manager not configured");
+    private String configuredManager() {
+        return managerEmail.isBlank() ? repository.firstManager().orElse("") : managerEmail;
     }
 }

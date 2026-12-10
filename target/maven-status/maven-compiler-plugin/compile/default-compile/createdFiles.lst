@@ -4,6 +4,7 @@ com\koreanlearning\api\modules\topik\controller\TopikTestController.class
 com\koreanlearning\api\modules\auth\dto\package-info.class
 com\koreanlearning\api\modules\grammar\controller\GrammarController.class
 com\koreanlearning\api\modules\learningcontent\dto\LearningContentDto.class
+com\koreanlearning\api\modules\auth\service\impl\AuthServiceImpl.class
 com\koreanlearning\api\modules\hangul\package-info.class
 com\koreanlearning\api\modules\learningcontent\dto\LearningContentDto$Entry.class
 com\koreanlearning\api\modules\review\package-info.class
@@ -12,6 +13,7 @@ com\koreanlearning\api\modules\admin\service\ModuleGrantService.class
 com\koreanlearning\api\modules\hangul\service\impl\package-info.class
 com\koreanlearning\api\modules\shadowing\dto\package-info.class
 com\koreanlearning\api\modules\vocabulary\service\impl\package-info.class
+com\koreanlearning\api\modules\auth\dto\LoginRequest.class
 com\koreanlearning\api\modules\practice\dto\package-info.class
 com\koreanlearning\api\modules\achievements\controller\AchievementsController.class
 com\koreanlearning\api\modules\practice\service\impl\package-info.class
@@ -43,6 +45,7 @@ com\koreanlearning\api\modules\grammar\service\impl\package-info.class
 com\koreanlearning\api\modules\learningcontent\service\LearningContentService.class
 com\koreanlearning\api\modules\learningcontent\controller\LearningContentController.class
 com\koreanlearning\api\modules\learningcontent\dto\LearningContentDto$Session.class
+com\koreanlearning\api\modules\auth\dto\AuthSessionResponse.class
 com\koreanlearning\api\modules\learningcontent\dto\LearningContentDto$Snapshot.class
 com\koreanlearning\api\modules\learningcontent\service\package-info.class
 com\koreanlearning\api\modules\recognition\controller\RecognitionController.class
@@ -86,6 +89,7 @@ com\koreanlearning\api\modules\admin\dto\package-info.class
 com\koreanlearning\api\modules\health\controller\HealthController.class
 com\koreanlearning\api\modules\pronunciation\service\PronunciationService.class
 com\koreanlearning\api\modules\review\controller\package-info.class
+com\koreanlearning\api\modules\account\service\impl\AccountServiceImpl.class
 com\koreanlearning\api\modules\achievements\service\AchievementsService.class
 com\koreanlearning\api\modules\auth\controller\package-info.class
 com\koreanlearning\api\modules\studyroom\service\impl\StudyRoomServiceImpl.class
@@ -94,6 +98,7 @@ com\koreanlearning\api\modules\admin\repository\ModuleGrantRepository.class
 com\koreanlearning\api\modules\progress\package-info.class
 com\koreanlearning\api\modules\progress\dto\package-info.class
 com\koreanlearning\api\modules\studyroom\controller\StudyRoomController.class
+com\koreanlearning\api\modules\auth\service\AuthService.class
 com\koreanlearning\api\modules\pronunciation\controller\PronunciationController.class
 com\koreanlearning\api\modules\progress\controller\package-info.class
 com\koreanlearning\api\modules\learningcontent\dto\LearningContentDto$Submission.class
