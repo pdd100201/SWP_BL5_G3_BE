@@ -2,6 +2,8 @@
 
 ## Đọc trước khi sửa
 
+- Bắt buộc đọc `USE_CASE_SOLID_RULES.md` trước khi viết, sửa hoặc review code.
+- Đối chiếu Use Case Description đã chốt và áp dụng các quy tắc SOLID trong file đó cho yêu cầu hiện tại.
 - Đọc `.specify/memory/constitution.md` và đặc tả tính năng liên quan nếu có.
 - Nếu sửa hợp đồng API, đối chiếu `SWP_OL_BE/docs/api/openapi.json` từ thư mục cha
   hoặc `docs/api/openapi.json` khi đang ở repo BE.
