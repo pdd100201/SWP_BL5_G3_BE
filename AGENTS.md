@@ -1,12 +1,14 @@
-# SWP_OL — Hướng dẫn khi code
+# SWP_BL5_G3_BE — Hướng dẫn khi code
 
 ## Đọc trước khi sửa
 
 - Bắt buộc đọc `USE_CASE_SOLID_RULES.md` trước khi viết, sửa hoặc review code.
-- Đối chiếu Use Case Description đã chốt và áp dụng các quy tắc SOLID trong file đó cho yêu cầu hiện tại.
+- Đọc `docs/use-case-list.md` (68 UC) và `docs/use-case-decisions.md` trước khi sửa nghiệp vụ; áp dụng quy tắc SOLID trong file rule.
+- Theo quyết định ngày 12/12/2026: giữ bản công bố khi sửa nháp; khóa tài khoản phải thu hồi hoặc từ chối phiên đang hoạt động.
+- Phân biệt 55 UC giao diện, 9 UC API-only, 4 UC demo; ghi rõ chênh lệch checkout. Không tự gán 7 MF hoặc vai trò Expert từ tài liệu cũ.
 - Đọc `.specify/memory/constitution.md` và đặc tả tính năng liên quan nếu có.
-- Nếu sửa hợp đồng API, đối chiếu `SWP_OL_BE/docs/api/openapi.json` từ thư mục cha
-  hoặc `docs/api/openapi.json` khi đang ở repo BE.
+- Nếu sửa hợp đồng API, đối chiếu `docs/api/openapi.json` khi đang ở repo này;
+  từ thư mục cha dùng `SWP_BL5_G3_BE/docs/api/openapi.json`.
 
 ## Ponytail
 

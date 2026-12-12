@@ -1,3 +1,5 @@
+> Vị trí code hiện hành: `features/`, `platform/`, `shared/`. Quyền danh mục theo vai trò Manager/Admin; API module-grants chỉ lưu/đọc cấu hình. Chi tiết: [README](../../README.md).
+
 # API Korean Learning
 
 ## Controller cho các màn học tập bổ sung
@@ -47,8 +49,8 @@ Tiền tố `/api/v1/learning-catalog` dùng cho ba danh mục `hangul`, `shadow
 | --- | --- |
 | `GET /session`, `POST /login`, `POST /logout` | Phiên cookie Spring Security và CSRF |
 | `GET /published/{kind}` | Công khai, chỉ trả bản đã công bố |
-| `GET /staff/{kind}` | Admin hoặc Manager được giao mô-đun |
-| `PUT /staff/{kind}/{id}` | Manager được giao mô-đun, lần lượt dùng `draft`, `publish` hoặc `archive` |
+| `GET /staff/{kind}` | Admin hoặc Manager |
+| `PUT /staff/{kind}/{id}` | Admin hoặc Manager, lần lượt dùng `draft`, `publish` hoặc `archive` |
 | `GET /admin/manager-grants`, `PUT /admin/manager-grants` | Admin xem và cập nhật quyền của Manager cấu hình cho danh mục |
 | `POST /published/topik/{id}/result` | Chấm bài luyện TOPIK trên máy chủ theo phiên bản đề đã phát hành |
 
@@ -56,7 +58,7 @@ Lấy token và tên header từ `GET /session` trước thao tác ghi hoặc đ
 
 ### Cấu hình chạy
 
-1. Cấu hình MySQL bằng `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` và `SPRING_DATASOURCE_PASSWORD`. Flyway tạo bảng `learning_catalog` và dữ liệu mẫu trong V1, sau đó tạo bảng `learning_catalog_manager_grants` trong V2. Với cơ sở dữ liệu đang dùng và chưa có lịch sử Flyway, rà soát schema trước khi áp dụng migration.
+1. Cấu hình MySQL theo [README hiện hành](../../README.md). Phần mô tả V1/V2 bên dưới là lịch sử trước schema v2; không bật/chạy migration cũ lên database v2. Cấu hình bằng `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` và `SPRING_DATASOURCE_PASSWORD`. Flyway tạo bảng `learning_catalog` và dữ liệu mẫu trong V1, sau đó tạo bảng `learning_catalog_manager_grants` trong V2. Với cơ sở dữ liệu đang dùng và chưa có lịch sử Flyway, rà soát schema trước khi áp dụng migration.
 2. Đặt `DAMI_CATALOG_STAFF_ENABLED=true`, `DAMI_CATALOG_MANAGER_EMAIL`, `DAMI_CATALOG_ADMIN_EMAIL`, `DAMI_CATALOG_MANAGER_PASSWORD_HASH` và `DAMI_CATALOG_ADMIN_PASSWORD_HASH`. Mật khẩu cấu hình có dạng hash với tiền tố `{bcrypt}`. `DAMI_CATALOG_MANAGER_MODULES` là danh sách quyền ban đầu phân cách bằng dấu phẩy, ví dụ `hangul,shadowing,topik`. Sau khi Admin lưu quyền, danh sách trong MySQL được dùng cho từng yêu cầu.
 3. Đặt `VITE_LEARNING_CATALOG_API=true` khi chạy hoặc build frontend. Vite chuyển `/api` sang backend theo `API_PROXY_TARGET`. Khi triển khai, phục vụ frontend và proxy API cùng origin để dùng cookie phiên. Khi biến frontend tắt, vẫn có luồng dữ liệu mẫu.
 

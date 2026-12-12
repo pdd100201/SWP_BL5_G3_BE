@@ -1,52 +1,66 @@
 <!--
 Sync Impact Report
-- Phiên bản: 1.0.0 → 1.1.0 (MINOR)
-- Mục mới: Executable Specification theo Chương 5 của LinhNDM.
-- Mục bổ sung: kiểm tra trước khi hoàn tất có đối chiếu spec và tiêu chí nghiệm thu.
-- Nguyên tắc kiến trúc giữ nguyên. Không có placeholder hoãn.
-- Tài liệu dự án cập nhật trong lần này: constitution.
+- Phiên bản: 1.1.0 → 2.0.0 (MAJOR): đổi đường dẫn package và entry point nội bộ.
+- Nguồn: yêu cầu tổ chức lại cả BE/FE theo feature-based-architecture.md ngày 12/12/2026.
+- BE dùng features/platform/shared; FE dùng app/features/shared và public feature exports.
+- Giữ nguyên API, URL, schema, dữ liệu browser/server và hành vi phân quyền hiện có.
+- Hướng dẫn chuyển đổi: docs/feature-based-architecture.md.
 -->
 
 # SWP_OL (Korean Learning Platform) Constitution
 
 ## Core Principles
 
-### I. Backend tổ chức theo module nghiệp vụ
+### I. Backend tổ chức theo feature nghiệp vụ
 
-- Mỗi nghiệp vụ nằm tại `SWP_OL_BE/src/main/java/com/koreanlearning/api/modules/<module>/`.
-  Các module gồm `auth`, `account`, `hangul`, `vocabulary`, `practice`, `review` và các
-  module khác của dự án.
-- `controller/` nhận HTTP request, validate dữ liệu đầu vào và gọi service.
-  `dto/` tách Request DTO và Response DTO. API không trả trực tiếp JPA entity.
-- `service/` chứa interface. `service/impl/` chứa class triển khai, quy tắc nghiệp vụ
-  và ranh giới transaction. Khi cần nghiệp vụ của module khác, gọi service của module đó.
-- Module lưu dữ liệu đặt JPA entity tại `entity/` và truy vấn tại `repository/`.
-  Package được thêm khi module có trách nhiệm tương ứng. Ví dụ cấu trúc đích của
-  `practice` gồm `controller/PracticeController.java`, `dto/StartPracticeRequest.java`,
-  `dto/PracticeAttemptResponse.java`, `service/PracticeService.java`,
-  `service/impl/PracticeServiceImpl.java`, `entity/PracticeAttempt.java` và
-  `repository/PracticeAttemptRepository.java`.
-- Từ package gốc, đặt cấu hình bảo mật tại `config/SecurityConfiguration.java` và xử lý
-  ngoại lệ dùng chung tại `common/exception/`.
+- Package gốc giữ `com.koreanlearning.api`; nghiệp vụ ở
+  `SWP_BL5_G3_BE/src/main/java/com/koreanlearning/api/features/<feature>/`.
+- Chỉ tạo feature có mã thực tế: `authentication`, `account`, `administration`,
+  `hangul` (gồm `recognition`), `pronunciation`, `grammar`, `studycollection`,
+  `topik`, `shadowing`, `learningprogress`, `achievement`, `collectible`,
+  `journal`, `contentmanagement`.
+- Controller nhận HTTP và validate định dạng; service xử lý nghiệp vụ/transaction;
+  repository chứa SQL. Giữ JDBC hiện có; không thêm JPA entity hoặc mapper khi chưa cần.
+- `service/` chứa hợp đồng nghiệp vụ; `service/impl/` chứa triển khai.
+  `api/` chứa hợp đồng nội bộ được nhiều feature sử dụng khi cần.
+- Feature khác gọi service/hợp đồng công khai; không import repository hoặc implementation
+  của nhau. Tránh phụ thuộc vòng. `account` sở hữu truy cập tài khoản/credential;
+  `learningprogress` sở hữu snapshot lượt học và sự kiện học tập;
+  `studycollection` cung cấp danh mục/bài; `collectible` cung cấp vật phẩm/huy hiệu.
+- `contentmanagement` giữ aggregate danh mục phiên bản Hangul/Shadowing/TOPIK hiện có,
+  được các controller học liệu sử dụng qua `LearningContentService`. Không tạo kho học liệu
+  hoặc bảng trùng lặp chỉ để đổi tên thư mục; xem quyết định chuyển đổi trong tài liệu kiến trúc.
+- Hạ tầng ở `platform/`: bảo mật `platform/security/SecurityConfiguration.java`,
+  cấu hình, health và helper JDBC. `shared/` chỉ chứa helper thực sự dùng chung;
+  không đặt kho nghiệp vụ tổng hợp tại đây.
+- Test nằm song song package thực tế dưới `src/test/java/com/koreanlearning/api/features/`.
+  Migration và tài nguyên giữ tại `src/main/resources/`.
 
-### II. Frontend tổ chức theo tính năng
+### II. Frontend tổ chức theo feature
 
-- Mỗi tính năng nằm tại `SWP_OL_FE/src/features/<feature>/`. Các feature gồm `home`,
-  `auth` và các feature học như `hangul`, `vocabulary`, `practice`, `review` khi triển khai.
-- Dùng `api/` cho hàm gọi BE như `hangulApi.js`, `screens/` cho màn hình `.jsx` và
-  CSS riêng, `components/` cho component `.jsx` nội bộ. Tạo thư mục theo nhu cầu.
-- Layout và UI dùng chung lần lượt ở `src/shared/components/layout/` và
-  `src/shared/components/ui/`. Định tuyến ở `src/routes/AppRoutes.jsx`. Dùng `public/`
-  cho file cần URL cố định và `src/assets/` cho tài nguyên import vào source.
-- Feature gọi backend qua API layer và `src/shared/services/apiClient.js`. API client
-  dùng `fetch`, xử lý lỗi HTTP và cấu hình chung. Component dùng API layer đã có.
-  Màn hình gọi API phải hiển thị trạng thái tải và lỗi HTTP.
+- Mã React/JavaScript giữ nguyên framework, dependency và hash router hiện có.
+- `src/app/` lắp ghép ứng dụng: `App.jsx`, `router/AppRoutes.jsx`,
+  `providers/`, `layouts/`, `styles/globals.css`. `src/main.jsx` là bootstrap.
+- `src/features/<feature>/` sở hữu `pages/`, `components/`, `api/`, `hooks/`
+  và logic/test theo nhu cầu. Feature nhỏ không phải tạo đủ các thư mục mẫu.
+- `hangul` có `catalog`, `writing`, `recognition`;
+  `resources` có `search`, `books`, `podcasts`, `blog`.
+- Mỗi feature cung cấp `index.js` cho dữ liệu/API/hook thuần và `index.jsx` cho UI.
+  Router và feature khác dùng các entry này, tránh import sâu.
+  Tách hai entry để Node test logic thuần không phải nạp JSX/CSS.
+- `src/shared/` có `api/`, `ui/`, `hooks/`, `lib/`; shared không phụ thuộc app/features.
+  API dùng fetch và HTTP client hiện có tại `shared/api/apiClient.js`.
+  Màn gọi API giữ trạng thái tải, lỗi HTTP, validation và khả năng truy cập.
+- Metadata điều hướng các mô-đun dùng chung nằm ở `shared/lib/learningModules.js`;
+  app chịu trách nhiệm kết nối nguồn dữ liệu, role và layout.
+- Giữ vòng đời storage/key cũ. Cài đặt/ngôn ngữ/browser demo không tự đồng bộ lên server.
+  Asset import giữ ở `src/assets/`; tài nguyên URL cố định giữ ở `public/`.
 
 ### III. Hợp đồng API và thay đổi dữ liệu
 
-- Cập nhật `SWP_OL_BE/docs/api/openapi.json` cùng thay đổi về endpoint, tham số,
+- Cập nhật `SWP_BL5_G3_BE/docs/api/openapi.json` cùng thay đổi về endpoint, tham số,
   request, response, quyền hoặc mã lỗi. Đối chiếu request và response của FE với hợp đồng đó.
-- Đặt migration Flyway tại `SWP_OL_BE/src/main/resources/db/migration/`. Khi đưa
+- Đặt migration Flyway tại `SWP_BL5_G3_BE/src/main/resources/db/migration/`. Khi đưa
   thay đổi schema vào dự án, thêm migration có version và cập nhật tài liệu schema.
   Giữ nguyên migration đã áp dụng. Bật Flyway và kiểm tra migration trước khi
   dùng cơ chế này cho thay đổi schema đầu tiên.
@@ -65,7 +79,7 @@ Sync Impact Report
 
 - Viết unit test cho logic nghiệp vụ chính ở tầng Service. Đặt test song song với
   package được kiểm thử tại
-  `SWP_OL_BE/src/test/java/com/koreanlearning/api/modules/<module>/service/impl/`,
+  `SWP_BL5_G3_BE/src/test/java/com/koreanlearning/api/features/<feature>/service/impl/`,
   ví dụ `PracticeServiceImplTest.java`.
 - Test luồng hợp lệ, đầu vào sai và các điều kiện biên có ảnh hưởng đến nghiệp vụ.
   BE phải validate dữ liệu đầu vào trước khi xử lý hoặc ghi DB. FE hiển thị lỗi
@@ -73,11 +87,11 @@ Sync Impact Report
 
 ## Tech Stack
 
-- **SWP_OL_BE** dùng Java 21, Spring Boot, Maven (`pom.xml`), Spring Security,
+- **SWP_BL5_G3_BE** dùng Java 21, Spring Boot, Maven (`pom.xml`), Spring Security,
   Spring Data JPA và MySQL. Package gốc là `com.koreanlearning.api`. Cấu hình ứng
   dụng đặt tại `src/main/resources/application.yaml`. Flyway là chuẩn migration
   của dự án.
-- **SWP_OL_FE** dùng React, JavaScript (`.jsx`, `.js`), CSS thuần và Vite.
+- **SWP_BL5_G3_FE** dùng React, JavaScript (`.jsx`, `.js`), CSS thuần và Vite.
   `vite.config.js` proxy `/api` sang Spring Boot khi dev. Địa chỉ mặc định là
   `http://127.0.0.1:8080`, có thể đổi qua `API_PROXY_TARGET`.
 
@@ -151,11 +165,11 @@ Tham chiếu [Chương 5 — Executable Specification](https://linhndm.io.vn/5/i
 
 ## Governance
 
-- Constitution áp dụng chung cho `SWP_OL_BE` và `SWP_OL_FE`. Khi review thay đổi,
+- Constitution áp dụng chung cho `SWP_BL5_G3_BE` và `SWP_BL5_G3_FE`. Khi review thay đổi,
   đối chiếu các nguyên tắc liên quan. Nếu cần thay đổi một nguyên tắc bắt buộc,
   cập nhật constitution và ghi rõ lý do, phạm vi ảnh hưởng, cách chuyển đổi nếu có.
 - Dùng MAJOR khi bỏ hoặc thay nguyên tắc theo cách không tương thích, MINOR khi
   thêm nguyên tắc hoặc mở rộng quy tắc đáng kể, PATCH khi sửa cách diễn đạt mà
   giữ nguyên yêu cầu. Giữ ngày thông qua ban đầu và cập nhật ngày sửa đổi.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-08
+**Version**: 2.0.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-12

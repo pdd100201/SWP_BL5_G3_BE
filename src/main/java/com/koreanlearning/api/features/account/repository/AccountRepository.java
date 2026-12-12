@@ -1,0 +1,56 @@
+package com.koreanlearning.api.features.account.repository;
+import java.util.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.*;
+@Repository
+public class AccountRepository {
+ private final JdbcTemplate jdbc;
+ private final ObjectMapper json;
+ public AccountRepository(JdbcTemplate jdbc, ObjectMapper json) { this.jdbc=jdbc; this.json=json; }
+ public JsonNode profile(String email){
+  return jdbc.query("SELECT * FROM users WHERE email=?",(r,n)->json.createObjectNode().put("userId",r.getLong("id"))
+   .put("email",r.getString("email")).put("displayName",r.getString("display_name")).put("role",r.getString("role"))
+   .put("timeZone",r.getString("timezone_name")).put("language",r.getString("language_code")).put("dailyGoal",r.getInt("daily_goal")),email)
+   .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+ }
+    public long userId(String email) {
+        return jdbc.query("SELECT id FROM users WHERE email=?", (r, n) -> r.getLong(1), email)
+            .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
+ public String timeZone(String email) {
+  return jdbc.queryForObject("SELECT timezone_name FROM users WHERE id=?", String.class, userId(email));
+ }
+ public org.springframework.security.core.userdetails.UserDetails credentials(String email) {
+  return jdbc.query("SELECT email,password_hash,role,status FROM users WHERE email=?", (r,n) ->
+   org.springframework.security.core.userdetails.User.withUsername(r.getString("email"))
+    .password(r.getString("password_hash")).roles("EXPERT".equals(r.getString("role")) ? "LEARNER" : r.getString("role"))
+    .disabled(!"ACTIVE".equals(r.getString("status"))).build(), email)
+   .stream().findFirst().orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException("Invalid credentials"));
+ }
+ public void insert(String email, String hash, String name) {
+  jdbc.update("INSERT INTO users(email,password_hash,display_name,status) VALUES(?,?,?,'ACTIVE')",email,hash,name);
+ }
+ public void updateName(String email, String name) { jdbc.update("UPDATE users SET display_name=? WHERE email=?",name,email); }
+ public void updatePreferences(String email, String zone, String language, int goal) {
+  jdbc.update("UPDATE users SET timezone_name=?,language_code=?,daily_goal=? WHERE email=?",zone,language,goal,email);
+ }
+ public String passwordHashForUpdate(String email) {
+  return jdbc.query("SELECT password_hash FROM users WHERE email=? FOR UPDATE", (row,index)->row.getString("password_hash"),email)
+   .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+ }
+ public void updatePassword(String email,String hash) { jdbc.update("UPDATE users SET password_hash=? WHERE email=?",hash,email); }
+ public List<JsonNode> listAccounts(String query) {
+  return jdbc.query("SELECT id,email,display_name,role,status FROM users WHERE email LIKE ? OR display_name LIKE ? ORDER BY id",
+   (r,n)->(JsonNode)json.createObjectNode().put("id",r.getLong("id")).put("email",r.getString("email"))
+    .put("displayName",r.getString("display_name")).put("role",r.getString("role")).put("status",r.getString("status")),"%"+query+"%","%"+query+"%");
+ }
+ public Map<String,String> lockAccount(long id) {
+  return jdbc.query("SELECT email,role FROM users WHERE id=? FOR UPDATE",(r,n)->Map.of("email",r.getString("email"),"role",r.getString("role")),id)
+   .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+ }
+ public void updateAccess(long id,String role,String status) { jdbc.update("UPDATE users SET role=?,status=? WHERE id=?",role,status,id); }
+}

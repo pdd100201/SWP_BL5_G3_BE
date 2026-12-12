@@ -1,0 +1,14 @@
+package com.koreanlearning.api.features.achievement.controller;
+import com.koreanlearning.api.features.achievement.service.AchievementsService;
+import static com.koreanlearning.api.shared.api.ApiData.owner;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.JsonNode;
+@RestController @RequestMapping("/api/v1/achievements/me")
+public class AchievementsController{
+ private final AchievementsService service;
+ public AchievementsController(AchievementsService service){this.service=service;}
+ @GetMapping("/summary") public JsonNode summary(Authentication a){return service.summary(owner(a));}
+ @GetMapping("/journey") public JsonNode journey(Authentication a,@RequestParam(required=false)Integer level,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.journey(owner(a),level,page,size);}
+ @GetMapping("/badges") public JsonNode badges(Authentication a,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.badges(owner(a),page,size);}
+}
