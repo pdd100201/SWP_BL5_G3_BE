@@ -55,7 +55,7 @@ public class AuthServiceImpl implements AuthService {
                 && !(user instanceof AnonymousAuthenticationToken);
         String role = "learner";
         if (authenticated) {
-            for (String candidate : List.of("ADMIN", "MANAGER", "EXPERT", "LEARNER")) {
+            for (String candidate : List.of("ADMIN", "MANAGER", "LEARNER")) {
                 if (user.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_" + candidate))) {
                     role = candidate.toLowerCase(java.util.Locale.ROOT);
                     break;
@@ -63,7 +63,8 @@ public class AuthServiceImpl implements AuthService {
             }
         }
         return new AuthSessionResponse(role, authenticated,
-                role.equals("manager") ? grants.modulesFor(user) : List.of(),
+                role.equals("manager") || role.equals("admin")
+                        ? List.of("hangul", "shadowing", "topik") : List.of(),
                 token.getHeaderName(), token.getToken());
     }
 

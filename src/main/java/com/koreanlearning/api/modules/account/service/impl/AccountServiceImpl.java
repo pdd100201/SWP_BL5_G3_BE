@@ -1,5 +1,6 @@
 package com.koreanlearning.api.modules.account.service.impl;
 import com.koreanlearning.api.modules.account.service.AccountService;
+import com.koreanlearning.api.modules.account.dto.ChangePasswordRequest;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.util.*;
@@ -40,5 +41,21 @@ public class AccountServiceImpl implements AccountService{
   try{ZoneId.of(zone);}catch(Exception e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid time zone");}
   if(!Set.of("VI","EN").contains(language)||goal<1||goal>1000)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
   jdbc.update("UPDATE users SET timezone_name=?,language_code=?,daily_goal=? WHERE email=?",zone,language,goal,email);return profile(email);
+ }
+ @Transactional
+ public void changePassword(String email, ChangePasswordRequest input) {
+  if (!input.newPassword().equals(input.confirmPassword())
+    || input.newPassword().getBytes(StandardCharsets.UTF_8).length > 72
+    || input.currentPassword().getBytes(StandardCharsets.UTF_8).length > 72
+    || input.newPassword().equals(input.currentPassword())) {
+   throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid new password");
+  }
+  String currentHash = jdbc.query("SELECT password_hash FROM users WHERE email=? FOR UPDATE",
+    (row, index) -> row.getString("password_hash"), email).stream().findFirst()
+    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+  if (!encoder.matches(input.currentPassword(), currentHash)) {
+   throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+  }
+  jdbc.update("UPDATE users SET password_hash=? WHERE email=?", encoder.encode(input.newPassword()), email);
  }
 }

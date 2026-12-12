@@ -6,6 +6,7 @@ C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\KoreanLearningApiApplication.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\account\controller\AccountController.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\account\controller\package-info.java
+C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\account\dto\ChangePasswordRequest.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\account\dto\package-info.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\account\package-info.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\account\service\AccountService.java
@@ -15,12 +16,14 @@ C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\achievements\controller\AchievementsController.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\achievements\service\AchievementsService.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\achievements\service\impl\AchievementsServiceImpl.java
+C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\controller\AccountManagementController.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\controller\ModuleGrantController.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\controller\package-info.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\dto\ModuleGrants.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\dto\package-info.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\package-info.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\repository\ModuleGrantRepository.java
+C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\service\AccountManagementService.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\service\impl\ModuleGrantServiceImpl.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\service\impl\package-info.java
 C:\Users\Dong Dong\Desktop\SWP391_OnlineLearing\SWP_BL5_G3_BE\src\main\java\com\koreanlearning\api\modules\admin\service\ModuleGrantService.java

@@ -16,7 +16,7 @@ public class ModuleContentAccess {
         if (!has(user, "ROLE_ADMIN")) requireWrite(user, module);
     }
     public void requireWrite(Authentication user, String module) {
-        if (!has(user, "ROLE_MANAGER") || !grants.modulesFor(user).contains(module)) {
+        if (!has(user, "ROLE_MANAGER") && !has(user, "ROLE_ADMIN")) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Module permission required");
         }
     }

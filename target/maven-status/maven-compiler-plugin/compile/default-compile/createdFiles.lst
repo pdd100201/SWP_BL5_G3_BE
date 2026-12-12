@@ -32,6 +32,7 @@ com\koreanlearning\api\modules\auth\service\impl\package-info.class
 com\koreanlearning\api\modules\practice\controller\package-info.class
 com\koreanlearning\api\modules\grammar\package-info.class
 com\koreanlearning\api\modules\health\service\package-info.class
+com\koreanlearning\api\modules\admin\service\AccountManagementService.class
 com\koreanlearning\api\modules\auth\package-info.class
 com\koreanlearning\api\modules\progress\service\package-info.class
 com\koreanlearning\api\modules\vocabulary\dto\package-info.class
@@ -70,6 +71,7 @@ com\koreanlearning\api\modules\learningcontent\service\impl\package-info.class
 com\koreanlearning\api\modules\admin\dto\ModuleGrants.class
 com\koreanlearning\api\modules\journal\service\JournalService.class
 com\koreanlearning\api\KoreanLearningApiApplication.class
+com\koreanlearning\api\modules\account\dto\ChangePasswordRequest.class
 com\koreanlearning\api\modules\admin\service\impl\package-info.class
 com\koreanlearning\api\modules\auth\service\DatabaseUserDetails.class
 com\koreanlearning\api\modules\grammar\service\impl\GrammarServiceImpl.class
@@ -122,5 +124,6 @@ com\koreanlearning\api\modules\studyroom\service\StudyRoomService.class
 com\koreanlearning\api\modules\admin\controller\ModuleGrantController.class
 com\koreanlearning\api\modules\review\service\package-info.class
 com\koreanlearning\api\modules\health\dto\package-info.class
+com\koreanlearning\api\modules\admin\controller\AccountManagementController.class
 com\koreanlearning\api\modules\learningcontent\dto\LearningContentDto$Mutation.class
 com\koreanlearning\api\modules\journal\service\impl\JournalServiceImpl.class

@@ -57,6 +57,15 @@ public class SecurityConfiguration {
     }
 
     @Bean
+    @Order(4)
+    SecurityFilterChain administratorAccounts(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/api/v1/admin/accounts", "/api/v1/admin/accounts/**")
+                .authorizeHttpRequests(requests -> requests.anyRequest().hasRole("ADMIN"))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .build();
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(requests -> requests

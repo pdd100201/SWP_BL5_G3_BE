@@ -66,7 +66,7 @@ public class LearningContentController {
 
     private boolean canManage(Authentication user, String kind) {
         return LearningContentService.KINDS.contains(kind)
-                && has(user, "ROLE_MANAGER") && grants.modulesFor(user).contains(kind);
+                && (has(user, "ROLE_MANAGER") || has(user, "ROLE_ADMIN"));
     }
 
     private boolean has(Authentication user, String authority) {
