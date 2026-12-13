@@ -10,4 +10,5 @@ public class StudyRoomController {
  public StudyRoomController(StudyRoomService service){this.service=service;}
  @GetMapping("/collections") public JsonNode collections(Authentication a,@RequestParam(defaultValue="")String section,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.collections(owner(a),section,page,size);}
  @GetMapping("/collections/{code}/lessons") public JsonNode lessons(Authentication a,@PathVariable String code,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.lessons(owner(a),code,page,size);}
+ @GetMapping("/collections/{code}") public JsonNode collection(Authentication a,@PathVariable String code){return service.collection(owner(a),code);}
 }

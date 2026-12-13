@@ -1,22 +1,67 @@
 package com.koreanlearning.api.features.studycollection.service.impl;
+
 import com.koreanlearning.api.features.studycollection.service.StudyRoomService;
-import com.koreanlearning.api.shared.api.ApiData;
 import com.koreanlearning.api.features.studycollection.repository.StudyCollectionRepository;
 import com.koreanlearning.api.features.studycollection.api.StudyCollectionAccess;
-import java.util.*;
+import com.koreanlearning.api.shared.api.ApiData;
+import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-import tools.jackson.databind.*;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+
 @Service
-public class StudyRoomServiceImpl implements StudyRoomService, StudyCollectionAccess{
- private final StudyCollectionRepository store;private final ObjectMapper json;
- public StudyRoomServiceImpl(StudyCollectionRepository store,ObjectMapper json){this.store=store;this.json=json;}
- public JsonNode collections(String user,String section,int page,int size){if(!section.isEmpty()&&!Set.of("PRONUNCIATION","TEXTBOOK","TOPIK","READING").contains(section))throw new ResponseStatusException(HttpStatus.BAD_REQUEST);return ApiData.page(json,store.resources("study-collection").stream().filter(n->section.isEmpty()||section.equals(n.path("section").asString())).toList(),page,size);}
- public JsonNode lessons(String user,String code,int page,int size){resource("study-collection",code);return ApiData.page(json,store.resources("study-lesson").stream().filter(n->code.equals(n.path("collectionCode").asString())).toList(),page,size);}
- public List<JsonNode> resources(String type) { return store.resources(type); }
- public JsonNode resource(String type, String code) {
-  return resources(type).stream().filter(n -> code.equals(n.path("code").asString())).findFirst()
-   .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
- }
+@Transactional(readOnly = true)
+public class StudyRoomServiceImpl implements StudyRoomService, StudyCollectionAccess {
+    private final StudyCollectionRepository repository;
+    private final ObjectMapper json;
+    public StudyRoomServiceImpl(StudyCollectionRepository repository, ObjectMapper json) { this.repository = repository; this.json = json; }
+
+    public JsonNode collections(String user, String section, int page, int size) {
+        if (!section.isEmpty() && !Set.of("PRONUNCIATION", "TEXTBOOK", "TOPIK", "READING").contains(section)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid study section");
+        }
+        return ApiData.page(json, progress(user).stream()
+                .filter(row -> section.isEmpty() || section.equals(row.path("section").asString())).toList(), page, size);
+    }
+
+    public JsonNode collection(String user, String code) {
+        return progress(user).stream().filter(row -> code.equals(row.path("code").asString())).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    public JsonNode lessons(String user, String code, int page, int size) {
+        resource("study-collection", code);
+        return ApiData.page(json, lessonsForUser(user, code), page, size);
+    }
+
+    public List<JsonNode> progress(String user) {
+        List<JsonNode> lessons = lessonsForUser(user, "");
+        return resources("study-collection").stream().map(original -> {
+            ObjectNode row = (ObjectNode) original.deepCopy();
+            List<JsonNode> items = lessons.stream().filter(lesson -> row.path("code").asString()
+                    .equals(lesson.path("collectionCode").asString())).toList();
+            long completed = items.stream().filter(lesson -> "COMPLETED".equals(lesson.path("status").asString())).count();
+            long started = items.stream().filter(lesson -> "IN_PROGRESS".equals(lesson.path("status").asString())).count();
+            row.put("lessonCount", items.size()).put("completedLessons", completed).put("inProgressLessons", started);
+            row.put("totalItems", items.stream().mapToInt(lesson -> lesson.path("wordCount").asInt()).sum());
+            row.put("learnedItems", items.stream().mapToInt(lesson -> lesson.path("learnedCount").asInt()).sum());
+            row.put("progressPercent", items.isEmpty() ? 0 : (int) (100 * completed / items.size()));
+            return (JsonNode) row;
+        }).toList();
+    }
+
+    public List<JsonNode> lessonsForUser(String user, String collectionCode) {
+        return repository.personalLessons(user, collectionCode);
+    }
+
+    public List<JsonNode> resources(String type) { return repository.resources(type); }
+    public JsonNode resource(String type, String code) {
+        return resources(type).stream().filter(row -> code.equals(row.path("code").asString())).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
 }

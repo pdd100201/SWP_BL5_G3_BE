@@ -16,7 +16,8 @@ public final class LearningContentDto {
 
     public record Entry(String id, JsonNode draft, JsonNode published) {}
 
-    public record Mutation(@PositiveOrZero @NotNull Long version, @NotBlank String action, JsonNode data) {}
+    public record Mutation(@PositiveOrZero @NotNull Long version,
+            @NotBlank @Pattern(regexp = "draft|publish|archive") String action, JsonNode data) {}
 
     public record Session(String role, boolean authenticated, List<String> managerModules, String csrfHeader, String csrfToken) {}
 

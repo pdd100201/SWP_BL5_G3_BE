@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
@@ -59,9 +60,23 @@ public class LearningContentServiceImpl implements LearningContentService {
         data.put("id", entry.id());
         if ("topik".equals(kind)) {
             data.put("revision", revision(entry.published()));
-            for (JsonNode question : data.path("questions")) ((ObjectNode) question).remove("correct");
+            for (JsonNode question : data.path("questions")) {
+                ((ObjectNode) question).remove("correct");
+                ((ObjectNode) question).remove("explanation");
+            }
         }
         return data;
+    }
+
+    @Override
+    public JsonNode publishedItem(String kind, String id) {
+        return published(kind).stream().filter(item -> id.equals(item.path("id").asString())).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Published content not found"));
+    }
+
+    @Override
+    public JsonNode publishedPage(String kind, int page, int size) {
+        return com.koreanlearning.api.shared.api.ApiData.page(json, published(kind), page, size);
     }
 
     @Override
@@ -81,6 +96,7 @@ public class LearningContentServiceImpl implements LearningContentService {
             }
             case "publish" -> {
                 if (current == null || current.draft() == null) throw conflict();
+                LearningContentValidation.validate(kind, current.draft());
                 if ("hangul".equals(kind) && records.stream().anyMatch(entry -> !entry.id().equals(id)
                         && entry.published() != null && entry.published().path("text").equals(current.draft().path("text")))) {
                     throw new ResponseStatusException(CONFLICT, "Hangul letter already published");
@@ -95,7 +111,11 @@ public class LearningContentServiceImpl implements LearningContentService {
         };
         if (current == null) records.add(next);
         else records.set(records.indexOf(current), next);
-        if (!repository.replace(kind, snapshot.version(), json.writeValueAsString(records))) throw conflict();
+        try {
+            if (!repository.replace(kind, snapshot.version(), json.writeValueAsString(records))) throw conflict();
+        } catch (DuplicateKeyException duplicate) {
+            throw new ResponseStatusException(CONFLICT, "Content code or revision already exists. Reload before retrying.");
+        }
         return read(kind);
     }
 

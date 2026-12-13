@@ -27,7 +27,7 @@ public class PronunciationRepository {
         if (type.equals("pronunciation-stage")) return collections.resources(type);
         if (type.equals("pronunciation-lesson")) {
             List<JsonNode> result = collections.resources(type);
-        if (type.equals("pronunciation-lesson")) for (JsonNode lesson : result) {
+            for (JsonNode lesson : result) {
             var sounds = queries.query("""
                 SELECT JSON_OBJECT('code',i.code,'group',COALESCE(i.category,''),'hangul',i.korean_text,
                   'romanization',COALESCE(i.romanization,''),'audioUrl',COALESCE(i.audio_url,''),
@@ -35,6 +35,7 @@ public class PronunciationRepository {
                 FROM lesson_items li JOIN learning_items i ON i.id=li.item_id
                 JOIN lessons l ON l.id=li.lesson_id
                 WHERE l.code=? AND l.status='PUBLISHED' AND i.status='PUBLISHED'
+                  AND l.revision=(SELECT MAX(x.revision) FROM lessons x WHERE x.code=l.code AND x.status='PUBLISHED')
                 ORDER BY li.display_order
                 """, lesson.path("code").asString());
             ((ObjectNode) lesson).set("sounds", json.valueToTree(sounds));
@@ -67,20 +68,6 @@ public class PronunciationRepository {
             WHERE p.user_id=? AND l.code=? AND p.status='COMPLETED' LIMIT 1
             """, uid, code).stream().findFirst();
         return Optional.empty();
-    }
-    @Transactional
-    public JsonNode save(String owner, String type, String code, JsonNode data) {
-        long uid = accounts.userId(owner);
-        switch (type) {
-            case "pronunciation-complete" -> jdbc.update("""
-                INSERT INTO lesson_progress(user_id,lesson_id,status,completed_at)
-                SELECT ?,id,'COMPLETED',UTC_TIMESTAMP(6) FROM lessons WHERE code=? AND status='PUBLISHED'
-                ORDER BY revision DESC LIMIT 1
-                ON DUPLICATE KEY UPDATE status='COMPLETED',completed_at=COALESCE(completed_at,UTC_TIMESTAMP(6))
-                """, uid, code);
-            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
-        return data;
     }
 
 }

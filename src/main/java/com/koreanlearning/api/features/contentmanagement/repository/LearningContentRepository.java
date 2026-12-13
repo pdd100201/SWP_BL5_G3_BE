@@ -8,6 +8,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.*;
 import tools.jackson.databind.node.ObjectNode;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Repository
 public class LearningContentRepository {
@@ -17,8 +19,8 @@ public class LearningContentRepository {
 
     public StoredCatalog load(String kind) {
         List<Map<String,Object>> rows = kind.equals("hangul")
-            ? jdbc.queryForList("SELECT i.*,w.strokes_json FROM learning_items i LEFT JOIN writing_templates w ON w.item_id=i.id WHERE i.item_type='HANGUL' ORDER BY i.code,i.revision")
-            : jdbc.queryForList("SELECT * FROM lessons WHERE lesson_type=? ORDER BY code,revision", kind.equals("topik")?"TOPIK":"SHADOWING");
+            ? jdbc.queryForList("SELECT i.*,w.strokes_json FROM learning_items i LEFT JOIN writing_templates w ON w.item_id=i.id WHERE i.item_type='HANGUL' AND i.status<>'HIDDEN' ORDER BY i.code,i.revision")
+            : jdbc.queryForList("SELECT * FROM lessons WHERE lesson_type=? AND status<>'HIDDEN' ORDER BY code,revision", kind.equals("topik")?"TOPIK":"SHADOWING");
         Map<String,ObjectNode> entries = new TreeMap<>();
         for (var row: rows) {
             String code=(String)row.get("code"), status=(String)row.get("status");
@@ -54,7 +56,10 @@ public class LearningContentRepository {
     @Transactional
     public boolean replace(String kind,long expectedRevision,String records) {
         String collection="managed-"+kind;
-        jdbc.update("INSERT IGNORE INTO learning_collections(code,module_code,title,status) VALUES(?,?,?,'PUBLISHED')",collection,kind,kind);
+        jdbc.update("""
+            INSERT INTO learning_collections(code,module_code,title,status) VALUES(?,?,?,'PUBLISHED')
+            ON DUPLICATE KEY UPDATE code=VALUES(code)
+            """,collection,kind,kind);
         Long collectionId=jdbc.queryForObject("SELECT id FROM learning_collections WHERE code=? FOR UPDATE",Long.class,collection);
         StoredCatalog current=load(kind);
         if(current.revision()!=expectedRevision)return false;
@@ -63,15 +68,44 @@ public class LearningContentRepository {
         for(JsonNode entry:json.readTree(records)){
             String code=entry.path("id").asString();
             if(entry.equals(before.get(code)))continue;
-            if(kind.equals("hangul")){
-                jdbc.update("UPDATE learning_items SET status='HIDDEN' WHERE code=? AND item_type='HANGUL'",code);
-                for(String state:List.of("published","draft"))if(entry.hasNonNull(state))saveHangul(code,entry.path(state),state.equals("published")?"PUBLISHED":"DRAFT");
-            }else{
-                jdbc.update("UPDATE lessons SET status='HIDDEN' WHERE code=? AND lesson_type=?",code,kind.equals("topik")?"TOPIK":"SHADOWING");
-                for(String state:List.of("published","draft"))if(entry.hasNonNull(state))saveLesson(kind,code,collectionId,entry.path(state),state.equals("published")?"PUBLISHED":"DRAFT");
+            requireMatchingType(kind, code);
+            for(String state:List.of("published","draft")) {
+                JsonNode oldData=stateData(before.get(code),state),newData=stateData(entry,state);
+                if(Objects.equals(oldData,newData))continue;
+                hideState(kind,code,state);
+                if(newData!=null) {
+                    String status=state.equals("published")?"PUBLISHED":"DRAFT";
+                    if(kind.equals("hangul"))saveHangul(code,newData,status);
+                    else saveLesson(kind,code,collectionId,newData,status);
+                }
             }
         }
         return true;
+    }
+
+    private JsonNode stateData(JsonNode entry,String state) {
+        return entry!=null&&entry.hasNonNull(state)?entry.get(state):null;
+    }
+
+    private void requireMatchingType(String kind,String code) {
+        Integer conflicts=kind.equals("hangul")
+            ? jdbc.queryForObject("SELECT COUNT(*) FROM learning_items WHERE code=? AND item_type<>'HANGUL'",Integer.class,code)
+            : jdbc.queryForObject("SELECT COUNT(*) FROM lessons WHERE code=? AND lesson_type<>?",Integer.class,code,kind.equals("topik")?"TOPIK":"SHADOWING");
+        if(conflicts!=null&&conflicts>0)throw new ResponseStatusException(HttpStatus.CONFLICT,"Code belongs to another content type");
+    }
+
+    private void hideState(String kind,String code,String state) {
+        String statuses=state.equals("published")?"('PUBLISHED')":"('DRAFT','PENDING_REVIEW','CHANGES_REQUESTED')";
+        if(kind.equals("hangul")) {
+            jdbc.update("UPDATE learning_items SET status='HIDDEN' WHERE code=? AND item_type='HANGUL' AND status IN "+statuses,code);
+        }else {
+            String type=kind.equals("topik")?"TOPIK":"SHADOWING";
+            if(kind.equals("topik"))jdbc.update("""
+                UPDATE questions q JOIN lessons l ON l.id=q.lesson_id SET q.status='HIDDEN'
+                WHERE l.code=? AND l.lesson_type=? AND l.status IN
+                """+statuses,code,type);
+            jdbc.update("UPDATE lessons SET status='HIDDEN' WHERE code=? AND lesson_type=? AND status IN "+statuses,code,type);
+        }
     }
     private void saveHangul(String code,JsonNode data,String status){
         Integer revision=jdbc.queryForObject("SELECT COALESCE(MAX(revision),0)+1 FROM learning_items WHERE code=?",Integer.class,code);

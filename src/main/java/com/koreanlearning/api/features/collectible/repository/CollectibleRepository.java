@@ -25,7 +25,7 @@ public class CollectibleRepository {
             case "postcard", "sticker", "achievement-badge" -> queries.query("""
                 SELECT JSON_OBJECT('code',code,'title',title,'description',COALESCE(description,''),
                   'requirement',COALESCE(description,''),'imageUrl',COALESCE(image_url,''),
-                  'iconUrl',COALESCE(image_url,''),'target',COALESCE(JSON_EXTRACT(condition_json,'$.target'),1),
+                  'iconUrl',COALESCE(image_url,''),'target',CAST(COALESCE(JSON_EXTRACT(condition_json,'$.target'),'1') AS JSON),
                   'metric',COALESCE(JSON_UNQUOTE(JSON_EXTRACT(condition_json,'$.metric')),'xp'))
                 FROM rewards WHERE enabled=TRUE AND reward_type=? ORDER BY display_order,id
                 """, type.equals("postcard") ? "POSTCARD" : type.equals("sticker") ? "STICKER" : "BADGE");
@@ -39,6 +39,24 @@ public class CollectibleRepository {
             WHERE u.user_id=? AND r.code=?
             """, uid, code).stream().findFirst();
         return Optional.empty();
+    }
+
+    public List<JsonNode> forUser(String owner,String type) {
+        String rewardType=switch(type) {
+            case "postcard" -> "POSTCARD";
+            case "sticker" -> "STICKER";
+            case "achievement-badge" -> "BADGE";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown collectible type");
+        };
+        return queries.query("""
+            SELECT JSON_OBJECT('code',r.code,'title',r.title,'description',COALESCE(r.description,''),
+              'requirement',COALESCE(r.description,''),'imageUrl',COALESCE(r.image_url,''),
+              'iconUrl',COALESCE(r.image_url,''),'target',CAST(COALESCE(JSON_EXTRACT(r.condition_json,'$.target'),'1') AS JSON),
+              'metric',COALESCE(JSON_UNQUOTE(JSON_EXTRACT(r.condition_json,'$.metric')),'xp'),
+              'unlocked',u.user_id IS NOT NULL)
+            FROM rewards r LEFT JOIN user_rewards u ON u.reward_id=r.id AND u.user_id=?
+            WHERE r.enabled=TRUE AND r.reward_type=? ORDER BY r.display_order,r.id
+            """,accounts.userId(owner),rewardType);
     }
 
 }

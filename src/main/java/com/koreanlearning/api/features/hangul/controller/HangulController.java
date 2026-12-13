@@ -31,6 +31,14 @@ public class HangulController {
         return service.read("hangul");
     }
 
+    @GetMapping("/characters")
+    public JsonNode characters(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return service.publishedPage("hangul", page, size);
+    }
+
+    @GetMapping("/characters/{id}")
+    public JsonNode character(@PathVariable String id) { return service.publishedItem("hangul", id); }
+
     @PutMapping("/management/{id}")
     public Snapshot update(@PathVariable String id, @Valid @RequestBody Mutation request, Authentication user) {
         access.requireWrite(user, "hangul");

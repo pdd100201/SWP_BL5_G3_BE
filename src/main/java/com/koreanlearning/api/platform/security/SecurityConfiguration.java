@@ -50,7 +50,7 @@ public class SecurityConfiguration {
     @Bean
     @Order(3)
     SecurityFilterChain learnerFeatures(HttpSecurity http) throws Exception {
-        return http.securityMatcher("/api/v1/writing/recognition/**", "/api/v1/reading/grammar-topics", "/api/v1/reading/grammar-topics/**", "/api/v1/reading/me/grammar-summary", "/api/v1/reading/me/grammar-topics/**", "/api/v1/pronunciation/**", "/api/v1/study-room/**", "/api/v1/journal/**", "/api/v1/achievements/**")
+        return http.securityMatcher("/api/v1/progress/me/**", "/api/v1/writing/recognition/**", "/api/v1/reading/passages", "/api/v1/reading/passages/**", "/api/v1/topik/sessions", "/api/v1/topik/sessions/**", "/api/v1/reading/grammar-topics", "/api/v1/reading/grammar-topics/**", "/api/v1/reading/me/grammar-summary", "/api/v1/reading/me/grammar-topics/**", "/api/v1/pronunciation/**", "/api/v1/study-room/**", "/api/v1/journal/**", "/api/v1/achievements/**")
                 .authorizeHttpRequests(requests -> requests.anyRequest().hasRole("LEARNER"))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .build();
@@ -61,6 +61,15 @@ public class SecurityConfiguration {
     SecurityFilterChain administratorAccounts(HttpSecurity http) throws Exception {
         return http.securityMatcher("/api/v1/admin/accounts", "/api/v1/admin/accounts/**")
                 .authorizeHttpRequests(requests -> requests.anyRequest().hasRole("ADMIN"))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .build();
+    }
+
+    @Bean
+    @Order(5)
+    SecurityFilterChain contentManagementSecurity(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/api/v1/management/catalogs", "/api/v1/management/catalogs/**")
+                .authorizeHttpRequests(requests -> requests.anyRequest().hasAnyRole("MANAGER", "ADMIN"))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .build();
     }

@@ -31,6 +31,9 @@ public class TopikTestController {
         return service.read("topik");
     }
 
+    @GetMapping("/{code}")
+    public JsonNode detail(@PathVariable String code) { return service.publishedItem("topik", code); }
+
     @PutMapping("/management/{id}")
     public Snapshot update(@PathVariable String id, @Valid @RequestBody Mutation request, Authentication user) {
         access.requireWrite(user, "topik");

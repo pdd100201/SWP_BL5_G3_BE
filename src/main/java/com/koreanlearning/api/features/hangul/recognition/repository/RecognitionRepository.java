@@ -26,6 +26,9 @@ public class RecognitionRepository {
               'audioUrl',q.audio_url,'mode',IF(q.question_type='LISTENING_CHOICE','LISTENING','MEANING'),
               'explanation',COALESCE(q.explanation,''))
             FROM questions q WHERE q.status='PUBLISHED'
+              AND q.section_code='GENERAL'
+              AND (q.lesson_id IS NULL OR EXISTS (
+                SELECT 1 FROM lessons l WHERE l.id=q.lesson_id AND l.status='PUBLISHED' AND l.lesson_type<>'TOPIK'))
               AND q.question_type IN ('MEANING_CHOICE','LISTENING_CHOICE')
               AND q.revision=(SELECT MAX(x.revision) FROM questions x WHERE x.code=q.code AND x.status='PUBLISHED')
             ORDER BY q.id

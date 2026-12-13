@@ -1,14 +1,44 @@
 package com.koreanlearning.api.features.collectible.service.impl;
+
 import com.koreanlearning.api.features.collectible.api.CollectibleAccess;
 import com.koreanlearning.api.features.collectible.repository.CollectibleRepository;
+import com.koreanlearning.api.features.achievement.api.AchievementSummaryAccess;
 import com.koreanlearning.api.shared.api.ApiData;
+import java.util.Set;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.*;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
+
 @Service
 public class CollectibleService implements CollectibleAccess {
- private final CollectibleRepository store;
- private final ObjectMapper json;
- public CollectibleService(CollectibleRepository store, ObjectMapper json) { this.store=store; this.json=json; }
- public ObjectNode collectibles(String user,String type,int page,int size){return ApiData.page(json,store.resources(type).stream().map(n->{ObjectNode out=(ObjectNode)n.deepCopy();out.put("unlocked",store.find(user,type.equals("achievement-badge") ? "earned-badge" : type,n.path("code").asString()).isPresent());out.put("current",0);return (JsonNode)out;}).toList(),page,size);}
+    private static final Set<String> METRICS = Set.of("xp", "streakDays", "bestStreakDays", "learnedCharacters", "activeDays");
+    private final CollectibleRepository repository;
+    private final AchievementSummaryAccess summaries;
+    private final ObjectMapper json;
+    public CollectibleService(CollectibleRepository repository, ObjectMapper json, AchievementSummaryAccess summaries) {
+        this.repository = repository; this.json = json; this.summaries = summaries;
+    }
+
+    public ObjectNode collectibles(String user, String type, int page, int size) {
+        JsonNode summary = summaries.summary(user);
+        var rows = repository.forUser(user, type).stream().map(original -> {
+            ObjectNode item = (ObjectNode) original.deepCopy();
+            JsonNode unlocked = original.path("unlocked");
+            item.put("unlocked", unlocked.isBoolean() ? unlocked.asBoolean() : unlocked.isIntegralNumber() && unlocked.asInt() == 1);
+            String metric = item.path("metric").asString();
+            boolean available = METRICS.contains(metric) && item.path("target").isIntegralNumber() && item.path("target").asLong() > 0;
+            item.put("progressAvailable", available);
+            if (available) {
+                long current = summary.path(metric).asLong();
+                item.put("current", current);
+                item.put("progressPercent", (int) Math.min(100, 100.0 * current / item.path("target").asLong()));
+            } else {
+                item.putNull("current");
+                item.putNull("progressPercent");
+            }
+            return (JsonNode) item;
+        }).toList();
+        return ApiData.page(json, rows, page, size);
+    }
 }

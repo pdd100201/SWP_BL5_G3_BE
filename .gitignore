@@ -2,6 +2,7 @@ HELP.md
 target/
 .env
 .env.*
+/application-local.yaml
 src/main/resources/application-local.yaml
 src/main/resources/application-local.yml
 .mvn/wrapper/maven-wrapper.jar

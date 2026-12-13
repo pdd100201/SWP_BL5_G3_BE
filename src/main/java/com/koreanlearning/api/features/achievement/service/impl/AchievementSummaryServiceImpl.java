@@ -1,0 +1,45 @@
+package com.koreanlearning.api.features.achievement.service.impl;
+
+import com.koreanlearning.api.features.account.api.AccountAccess;
+import com.koreanlearning.api.features.achievement.api.AchievementSummaryAccess;
+import com.koreanlearning.api.features.achievement.repository.AchievementRepository;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Set;
+import java.util.TreeSet;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+@Service
+@Transactional(readOnly = true)
+public class AchievementSummaryServiceImpl implements AchievementSummaryAccess {
+    private final AccountAccess accounts;
+    private final AchievementRepository repository;
+    private final ObjectMapper json;
+    public AchievementSummaryServiceImpl(AccountAccess accounts, AchievementRepository repository, ObjectMapper json) {
+        this.accounts = accounts; this.repository = repository; this.json = json;
+    }
+
+    public JsonNode summary(String user) {
+        long userId = accounts.userId(user);
+        String zone = accounts.timeZone(user);
+        ZoneId timeZone = ZoneId.of(zone);
+        Set<LocalDate> days = new TreeSet<>(repository.activityDays(userId, timeZone));
+        int best = 0, run = 0;
+        LocalDate previous = null;
+        for (LocalDate day : days) {
+            run = previous != null && previous.plusDays(1).equals(day) ? run + 1 : 1;
+            best = Math.max(best, run);
+            previous = day;
+        }
+        LocalDate today = LocalDate.now(timeZone);
+        LocalDate cursor = days.contains(today) ? today : today.minusDays(1);
+        int streak = 0;
+        while (days.contains(cursor)) { streak++; cursor = cursor.minusDays(1); }
+        return json.createObjectNode().put("streakDays", streak).put("bestStreakDays", best)
+                .put("xp", repository.xp(userId)).put("learnedCharacters", repository.learnedCharacters(userId))
+                .put("activeDays", days.size()).put("timeZone", zone);
+    }
+}

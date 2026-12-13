@@ -5,4 +5,5 @@ public interface LearningAttemptAccess {
     JsonNode lock(String owner, String type, String code);
     JsonNode save(String owner, String type, String code, JsonNode data);
     void activity(String owner, String type, String id, int xp);
+    void completeLesson(String owner, String type, String id);
 }

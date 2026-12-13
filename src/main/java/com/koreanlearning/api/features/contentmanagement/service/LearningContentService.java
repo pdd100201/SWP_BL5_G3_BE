@@ -12,6 +12,8 @@ public interface LearningContentService {
     Set<String> KINDS = com.koreanlearning.api.features.administration.service.ModuleGrantService.CATALOG_MODULES;
 
     List<JsonNode> published(String kind);
+    JsonNode publishedItem(String kind, String id);
+    JsonNode publishedPage(String kind, int page, int size);
 
     Snapshot read(String kind);
 

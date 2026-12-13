@@ -50,4 +50,34 @@ public class StudyCollectionRepository {
         return result;
     }
 
+    public List<JsonNode> personalLessons(String user,String collectionCode) {
+        long userId=accounts.userId(user);
+        return queries.query("""
+            SELECT JSON_OBJECT('id',CAST(s.id AS CHAR),'code',s.code,'title',s.title,
+              'collectionCode',s.collection_code,'sourceModule',s.module_code,'sourceCode',s.code,
+              'lessonType',s.lesson_type,'wordCount',s.total_items,
+              'learnedCount',IF(s.completed,s.total_items,s.mastered_items),
+              'status',CASE WHEN s.completed THEN 'COMPLETED'
+                WHEN s.started OR s.mastered_items>0 THEN 'IN_PROGRESS' ELSE 'NOT_STARTED' END,
+              'progressPercent',CASE WHEN s.total_items=0 THEN IF(s.completed,100,0)
+                ELSE FLOOR(100*IF(s.completed,s.total_items,s.mastered_items)/s.total_items) END)
+            FROM (
+              SELECT l.id,l.code,l.title,l.lesson_type,c.code collection_code,c.module_code,l.display_order,
+                (SELECT COUNT(*) FROM lesson_items li JOIN learning_items i ON i.id=li.item_id
+                  WHERE li.lesson_id=l.id AND i.status='PUBLISHED') total_items,
+                (SELECT COUNT(*) FROM lesson_items li JOIN learning_items i ON i.id=li.item_id
+                  JOIN item_progress ip ON ip.item_id=i.id AND ip.user_id=? AND ip.learning_status='MASTERED'
+                  WHERE li.lesson_id=l.id AND i.status='PUBLISHED') mastered_items,
+                (COALESCE(p.status='COMPLETED',FALSE) OR EXISTS(SELECT 1 FROM learning_attempts a
+                  WHERE a.user_id=? AND a.lesson_id=l.id AND a.status='COMPLETED')) completed,
+                (COALESCE(p.status='IN_PROGRESS',FALSE) OR EXISTS(SELECT 1 FROM learning_attempts a
+                  WHERE a.user_id=? AND a.lesson_id=l.id AND a.status='IN_PROGRESS')) started
+              FROM lessons l JOIN learning_collections c ON c.id=l.collection_id
+              LEFT JOIN lesson_progress p ON p.lesson_id=l.id AND p.user_id=?
+              WHERE l.status='PUBLISHED' AND c.status='PUBLISHED' AND (?='' OR c.code=?)
+                AND l.revision=(SELECT MAX(x.revision) FROM lessons x WHERE x.code=l.code AND x.status='PUBLISHED')
+            ) s ORDER BY s.display_order,s.id
+            """,userId,userId,userId,userId,collectionCode,collectionCode);
+    }
+
 }
