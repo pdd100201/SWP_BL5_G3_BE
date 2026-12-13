@@ -75,6 +75,19 @@ public class SecurityConfiguration {
     }
 
     @Bean
+    @Order(6)
+    SecurityFilterChain publicResourceSecurity(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/api/v1/resources/**", "/api/v1/blog/**", "/api/v1/tutors", "/api/v1/tutors/**")
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers(HttpMethod.GET, "/api/v1/resources/library", "/api/v1/resources/books",
+                                "/api/v1/resources/podcasts", "/api/v1/blog/articles", "/api/v1/blog/articles/*",
+                                "/api/v1/tutors", "/api/v1/tutors/filters", "/api/v1/tutors/*", "/api/v1/tutors/*/class").permitAll()
+                        .anyRequest().denyAll())
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .build();
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(requests -> requests

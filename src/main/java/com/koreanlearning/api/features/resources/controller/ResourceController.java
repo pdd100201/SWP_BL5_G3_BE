@@ -1,0 +1,32 @@
+package com.koreanlearning.api.features.resources.controller;
+
+import com.koreanlearning.api.features.resources.dto.*;
+import com.koreanlearning.api.features.resources.service.ResourceService;
+import com.koreanlearning.api.shared.api.CatalogPage;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/resources")
+public class ResourceController {
+    private final ResourceService service;
+    public ResourceController(ResourceService service) { this.service = service; }
+
+    @GetMapping("/library")
+    public CatalogPage<LibraryResourceResponse> library(@RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return service.library(q, page, size);
+    }
+
+    @GetMapping("/books")
+    public CatalogPage<BookResponse> books(@RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return service.books(q, page, size);
+    }
+
+    @GetMapping("/podcasts")
+    public CatalogPage<PodcastEpisodeResponse> podcasts(@RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "newest") String order,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return service.podcasts(q, order, page, size);
+    }
+}
