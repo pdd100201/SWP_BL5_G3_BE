@@ -3,7 +3,6 @@ package com.koreanlearning.api.features.administration.service.impl;
 import com.koreanlearning.api.features.administration.dto.ModuleGrants;
 import com.koreanlearning.api.features.administration.repository.ModuleGrantRepository;
 import com.koreanlearning.api.features.administration.service.ModuleGrantService;
-import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -18,16 +17,12 @@ public class ModuleGrantServiceImpl implements ModuleGrantService {
     private final ModuleGrantRepository repository;
     private final ObjectMapper json;
     private final String managerEmail;
-    private final List<String> defaults;
 
     public ModuleGrantServiceImpl(ModuleGrantRepository repository, ObjectMapper json,
-            @Value("${dami.catalog.manager-email:}") String managerEmail,
-            @Value("${dami.catalog.manager-modules:}") String modules) {
+            @Value("${dami.catalog.manager-email:}") String managerEmail) {
         this.repository = repository;
         this.json = json;
         this.managerEmail = managerEmail;
-        this.defaults = Arrays.stream(modules.split(",")).map(String::strip).filter(ModuleGrantService.CATALOG_MODULES::contains)
-                .distinct().sorted().toList();
     }
 
     @Override
@@ -41,7 +36,8 @@ public class ModuleGrantServiceImpl implements ModuleGrantService {
         String email = configuredManager();
         if (email.isBlank()) return new ModuleGrants("", List.of());
         List<String> modules = repository.find(email)
-                .map(value -> json.readValue(value, new TypeReference<List<String>>() {})).orElse(defaults);
+                .map(value -> json.readValue(value, new TypeReference<List<String>>() {}))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No manager account exists"));
         return new ModuleGrants(email, modules);
     }
 

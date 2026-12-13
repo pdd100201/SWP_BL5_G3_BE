@@ -6,7 +6,7 @@ public interface AccountAccess {
     long userId(String email);
     String timeZone(String email);
     UserDetails credentials(String email);
-    java.util.List<tools.jackson.databind.JsonNode> listAccounts(String query);
+    java.util.List<tools.jackson.databind.JsonNode> listAccounts(String query,int limit,long offset);
     java.util.Map<String,String> lockAccount(long id);
     void updateAccess(long id,String role,String status);
 }

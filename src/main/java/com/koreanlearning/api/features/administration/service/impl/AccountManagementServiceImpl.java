@@ -14,8 +14,9 @@ public class AccountManagementServiceImpl implements AccountManagementService {
  private final ObjectMapper json;
  public AccountManagementServiceImpl(AccountAccess accounts,ObjectMapper json) { this.accounts=accounts; this.json=json; }
  public JsonNode list(String query,int page,int size) {
-  if(query.length()>200)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-  return ApiData.page(json,accounts.listAccounts(query),page,size);
+  var parameters=new com.koreanlearning.api.shared.api.CatalogQuery(query,page,size);
+  return json.valueToTree(com.koreanlearning.api.shared.api.CatalogPage.from(
+    accounts.listAccounts(parameters.keyword(),parameters.limit(),parameters.offset()),parameters));
  }
  @Transactional public void update(String actor,long id,JsonNode input) {
   String role=ApiData.text(input,"role",16),status=ApiData.text(input,"status",16);

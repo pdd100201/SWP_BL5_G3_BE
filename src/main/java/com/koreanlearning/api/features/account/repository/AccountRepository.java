@@ -32,7 +32,18 @@ public class AccountRepository {
    .stream().findFirst().orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException("Invalid credentials"));
  }
  public void insert(String email, String hash, String name) {
-  jdbc.update("INSERT INTO users(email,password_hash,display_name,status) VALUES(?,?,?,'ACTIVE')",email,hash,name);
+  jdbc.update("INSERT INTO users(email,password_hash,display_name,role,status) VALUES(?,?,?,'LEARNER','ACTIVE')",email,hash,name);
+ }
+ public Optional<String> googleEmail(String subject) {
+  return jdbc.query("SELECT u.email FROM account_identities i JOIN users u ON u.id=i.user_id WHERE i.provider='GOOGLE' AND i.subject=?",
+    (row,index)->row.getString("email"),subject).stream().findFirst();
+ }
+ public Optional<String> existingEmail(String email) {
+  return jdbc.query("SELECT email FROM users WHERE email=? FOR UPDATE",(row,index)->row.getString("email"),email).stream().findFirst();
+ }
+ public void linkGoogle(String subject,String email) {
+  jdbc.update("INSERT INTO account_identities(provider,subject,user_id) VALUES('GOOGLE',?,?)",subject,userId(email));
+  jdbc.update("UPDATE users SET email_verified_at=COALESCE(email_verified_at,UTC_TIMESTAMP(6)) WHERE email=?",email);
  }
  public void updateName(String email, String name) { jdbc.update("UPDATE users SET display_name=? WHERE email=?",name,email); }
  public void updatePreferences(String email, String zone, String language, int goal) {
@@ -43,10 +54,11 @@ public class AccountRepository {
    .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
  }
  public void updatePassword(String email,String hash) { jdbc.update("UPDATE users SET password_hash=? WHERE email=?",hash,email); }
- public List<JsonNode> listAccounts(String query) {
-  return jdbc.query("SELECT id,email,display_name,role,status FROM users WHERE email LIKE ? OR display_name LIKE ? ORDER BY id",
+ public List<JsonNode> listAccounts(String query,int limit,long offset) {
+  String pattern=com.koreanlearning.api.shared.api.CatalogQuery.pattern(query);
+  return jdbc.query("SELECT id,email,display_name,role,status FROM users WHERE email LIKE ? ESCAPE '!' OR display_name LIKE ? ESCAPE '!' ORDER BY id LIMIT ? OFFSET ?",
    (r,n)->(JsonNode)json.createObjectNode().put("id",r.getLong("id")).put("email",r.getString("email"))
-    .put("displayName",r.getString("display_name")).put("role",r.getString("role")).put("status",r.getString("status")),"%"+query+"%","%"+query+"%");
+    .put("displayName",r.getString("display_name")).put("role",r.getString("role")).put("status",r.getString("status")),pattern,pattern,limit,offset);
  }
  public Map<String,String> lockAccount(long id) {
   return jdbc.query("SELECT email,role FROM users WHERE id=? FOR UPDATE",(r,n)->Map.of("email",r.getString("email"),"role",r.getString("role")),id)

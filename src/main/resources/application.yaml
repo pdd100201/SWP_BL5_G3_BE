@@ -13,6 +13,10 @@ spring:
     hibernate:
       ddl-auto: none
 
+dami:
+  auth:
+    google-client-id: ${GOOGLE_CLIENT_ID:}
+
 springdoc:
   swagger-ui:
     url: /docs/openapi.json

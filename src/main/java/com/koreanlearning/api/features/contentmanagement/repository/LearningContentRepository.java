@@ -1,8 +1,6 @@
 package com.koreanlearning.api.features.contentmanagement.repository;
 
 import java.util.*;
-import java.util.zip.CRC32;
-import java.nio.charset.StandardCharsets;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,11 +17,18 @@ public class LearningContentRepository {
 
     public StoredCatalog load(String kind) {
         List<Map<String,Object>> rows = kind.equals("hangul")
-            ? jdbc.queryForList("SELECT i.*,w.strokes_json FROM learning_items i LEFT JOIN writing_templates w ON w.item_id=i.id WHERE i.item_type='HANGUL' AND i.status<>'HIDDEN' ORDER BY i.code,i.revision")
-            : jdbc.queryForList("SELECT * FROM lessons WHERE lesson_type=? AND status<>'HIDDEN' ORDER BY code,revision", kind.equals("topik")?"TOPIK":"SHADOWING");
+            ? jdbc.queryForList("SELECT i.*,w.strokes_json FROM learning_items i LEFT JOIN writing_templates w ON w.item_id=i.id WHERE i.item_type='HANGUL' ORDER BY i.code,i.revision")
+            : jdbc.queryForList("SELECT * FROM lessons WHERE lesson_type=? ORDER BY code,revision", kind.equals("topik")?"TOPIK":"SHADOWING");
         Map<String,ObjectNode> entries = new TreeMap<>();
+        long historyVersion = 0;
         for (var row: rows) {
             String code=(String)row.get("code"), status=(String)row.get("status");
+            // Count immutable revisions and hide transitions from this same query snapshot.
+            historyVersion = Math.addExact(historyVersion, ((Number) row.get("revision")).longValue());
+            if (status.equals("HIDDEN")) {
+                historyVersion = Math.addExact(historyVersion, 1);
+                continue;
+            }
             ObjectNode entry=entries.computeIfAbsent(code,k->json.createObjectNode().put("id",k));
             ObjectNode data;
             if (kind.equals("hangul")) {
@@ -47,8 +52,7 @@ public class LearningContentRepository {
             else if(!status.equals("HIDDEN"))entry.set("draft",data);
         }
         String records=json.writeValueAsString(entries.values());
-        CRC32 crc=new CRC32();crc.update(records.getBytes(StandardCharsets.UTF_8));
-        return new StoredCatalog(crc.getValue(),records);
+        return new StoredCatalog(historyVersion,records);
     }
     private JsonNode read(Object value){return value==null?json.createObjectNode():json.readTree(value.toString());}
     private JsonNode readArray(Object value){return value==null?json.createArrayNode():json.readTree(value.toString());}
@@ -69,6 +73,10 @@ public class LearningContentRepository {
             String code=entry.path("id").asString();
             if(entry.equals(before.get(code)))continue;
             requireMatchingType(kind, code);
+            Map<String,Object> lessonMetadata = kind.equals("hangul") ? null : jdbc.queryForList("""
+                SELECT id,collection_id,display_order,prerequisite_lesson_id FROM lessons
+                WHERE code=? AND lesson_type=? ORDER BY (status='HIDDEN'),revision DESC LIMIT 1
+                """, code, kind.equals("topik") ? "TOPIK" : "SHADOWING").stream().findFirst().orElse(null);
             for(String state:List.of("published","draft")) {
                 JsonNode oldData=stateData(before.get(code),state),newData=stateData(entry,state);
                 if(Objects.equals(oldData,newData))continue;
@@ -76,7 +84,7 @@ public class LearningContentRepository {
                 if(newData!=null) {
                     String status=state.equals("published")?"PUBLISHED":"DRAFT";
                     if(kind.equals("hangul"))saveHangul(code,newData,status);
-                    else saveLesson(kind,code,collectionId,newData,status);
+                    else saveLesson(kind,code,collectionId,newData,status,lessonMetadata);
                 }
             }
         }
@@ -117,16 +125,20 @@ public class LearningContentRepository {
         Long id=jdbc.queryForObject("SELECT id FROM learning_items WHERE code=? AND revision=?",Long.class,code,revision);
         jdbc.update("INSERT INTO writing_templates(item_id,strokes_json) VALUES(?,?)",id,json.writeValueAsString(data.path("paths")));
     }
-    private void saveLesson(String kind,String code,long collectionId,JsonNode data,String status){
+    private void saveLesson(String kind,String code,long collectionId,JsonNode data,String status,Map<String,Object> metadata){
         Integer revision=jdbc.queryForObject("SELECT COALESCE(MAX(revision),0)+1 FROM lessons WHERE code=?",Integer.class,code);
         jdbc.update("""
-            INSERT INTO lessons(code,revision,collection_id,lesson_type,title,content_json,exam_group,duration_seconds,status)
-            VALUES(?,?,?,?,?,?,?,?,?)
-            """,code,revision,collectionId,kind.equals("topik")?"TOPIK":"SHADOWING",data.path("title").asString(),
+            INSERT INTO lessons(code,revision,collection_id,lesson_type,title,content_json,exam_group,duration_seconds,status,
+              display_order,prerequisite_lesson_id)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?)
+            """,code,revision,metadata==null?collectionId:metadata.get("collection_id"),
+            kind.equals("topik")?"TOPIK":"SHADOWING",data.path("title").asString(),
             json.writeValueAsString(data),kind.equals("topik")?(data.path("level").asString().equals("TOPIK II")?"TOPIK_II":"TOPIK_I"):null,
-            kind.equals("topik")?data.path("duration").asInt()*60:null,status);
+            kind.equals("topik")?data.path("duration").asInt()*60:null,status,
+            metadata==null?0:metadata.get("display_order"),metadata==null?null:metadata.get("prerequisite_lesson_id"));
+        Long lesson=jdbc.queryForObject("SELECT id FROM lessons WHERE code=? AND revision=?",Long.class,code,revision);
+        if(metadata!=null)copyLessonItems(((Number)metadata.get("id")).longValue(),lesson);
         if(kind.equals("topik")){
-            Long lesson=jdbc.queryForObject("SELECT id FROM lessons WHERE code=? AND revision=?",Long.class,code,revision);
             int order=0;
             for(JsonNode q:data.path("questions")){
                 String qcode="test-"+lesson+"-"+(++order);
@@ -141,6 +153,18 @@ public class LearningContentRepository {
                     "INSERT INTO question_options(question_id,option_text,display_order,is_correct) VALUES(?,?,?,?)",
                     qid,choice.asString(),option,option++==q.path("correct").asInt());
             }
+        }
+    }
+    private void copyLessonItems(long sourceLesson,long targetLesson) {
+        for (Map<String,Object> source : jdbc.queryForList("SELECT * FROM lesson_items WHERE lesson_id=?",sourceLesson)) {
+            // Preserve link metadata as well as ordering; omit only a generated surrogate ID.
+            Map<String,Object> link = new LinkedHashMap<>(source);
+            link.keySet().removeIf(column -> column.equalsIgnoreCase("id"));
+            link.put("lesson_id",targetLesson);
+            String columns = String.join(",",link.keySet().stream()
+                    .map(column -> "`"+column.replace("`","``")+"`").toList());
+            String parameters = String.join(",",Collections.nCopies(link.size(),"?"));
+            jdbc.update("INSERT INTO lesson_items ("+columns+") VALUES ("+parameters+")",link.values().toArray());
         }
     }
     public record StoredCatalog(long revision,String records){}

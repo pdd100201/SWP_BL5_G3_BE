@@ -13,6 +13,33 @@ import com.koreanlearning.api.platform.persistence.JsonJdbc;
 
 @Repository
 public class StudyCollectionRepository {
+    // Resolve old lesson links to the latest published item with the same stable code/type.
+    private static final String CURRENT_ITEMS = """
+        FROM learning_items i WHERE i.status='PUBLISHED'
+          AND i.revision=(SELECT MAX(x.revision) FROM learning_items x
+            WHERE x.code=i.code AND x.item_type=i.item_type AND x.status='PUBLISHED')
+          AND EXISTS(SELECT 1 FROM lesson_items li JOIN learning_items linked ON linked.id=li.item_id
+            WHERE li.lesson_id=l.id AND linked.code=i.code AND linked.item_type=i.item_type)
+        """;
+    private static final String TOTAL_ITEMS = """
+        CASE WHEN l.lesson_type='TOPIK' THEN
+          (SELECT COUNT(*) FROM questions q WHERE q.lesson_id=l.id AND q.status='PUBLISHED')
+        ELSE (SELECT COUNT(*)
+        """ + CURRENT_ITEMS + ") END";
+    private static final String MASTERED_ITEMS = "CASE WHEN l.lesson_type='TOPIK' THEN 0 ELSE (SELECT COUNT(*) " + CURRENT_ITEMS + """
+          AND EXISTS(SELECT 1 FROM item_progress ip JOIN learning_items learned ON learned.id=ip.item_id
+            WHERE ip.user_id=? AND ip.learning_status='MASTERED'
+              AND learned.code=i.code AND learned.item_type=i.item_type
+              AND NOT EXISTS(SELECT 1 FROM item_progress newer JOIN learning_items next_item ON next_item.id=newer.item_id
+                WHERE newer.user_id=ip.user_id AND next_item.code=learned.code
+                  AND next_item.item_type=learned.item_type AND next_item.revision>learned.revision))) END
+        """;
+    private static final String VISIBLE_COLLECTION = """
+        (c.module_code NOT IN ('hangul','shadowing','topik') OR c.code<>CONCAT('managed-',c.module_code)
+          OR EXISTS(SELECT 1 FROM lessons visible WHERE visible.collection_id=c.id AND visible.status='PUBLISHED'
+            AND visible.revision=(SELECT MAX(x.revision) FROM lessons x
+              WHERE x.code=visible.code AND x.status='PUBLISHED')))
+        """;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final AccountAccess accounts;
@@ -27,8 +54,8 @@ public class StudyCollectionRepository {
                   'section',CASE module_code WHEN 'pronunciation' THEN 'PRONUNCIATION'
                     WHEN 'topik' THEN 'TOPIK' WHEN 'reading' THEN 'READING' ELSE 'TEXTBOOK' END,
                   'level',topik_band,'order',display_order)
-                FROM learning_collections WHERE status='PUBLISHED'
-                """ + (type.equals("pronunciation-stage") ? " AND module_code='pronunciation'" : "")
+                FROM learning_collections c WHERE status='PUBLISHED' AND
+                """ + VISIBLE_COLLECTION + (type.equals("pronunciation-stage") ? " AND module_code='pronunciation'" : "")
                   + " ORDER BY display_order,id");
             case "pronunciation-lesson", "study-lesson" -> lessons(type);
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown collection type");
@@ -39,7 +66,9 @@ public class StudyCollectionRepository {
             SELECT JSON_OBJECT('code',l.code,'title',l.title,'collectionCode',c.code,'stageCode',c.code,
               'sourceModule',c.module_code,'sourceCode',l.code,
               'prerequisiteLessonCode',COALESCE(p.code,''),
-              'wordCount',(SELECT COUNT(*) FROM lesson_items li WHERE li.lesson_id=l.id),
+              'wordCount',
+            """ + TOTAL_ITEMS + """
+              ,
               'learnedCount',0)
             FROM lessons l JOIN learning_collections c ON c.id=l.collection_id
             LEFT JOIN lessons p ON p.id=l.prerequisite_lesson_id
@@ -63,11 +92,8 @@ public class StudyCollectionRepository {
                 ELSE FLOOR(100*IF(s.completed,s.total_items,s.mastered_items)/s.total_items) END)
             FROM (
               SELECT l.id,l.code,l.title,l.lesson_type,c.code collection_code,c.module_code,l.display_order,
-                (SELECT COUNT(*) FROM lesson_items li JOIN learning_items i ON i.id=li.item_id
-                  WHERE li.lesson_id=l.id AND i.status='PUBLISHED') total_items,
-                (SELECT COUNT(*) FROM lesson_items li JOIN learning_items i ON i.id=li.item_id
-                  JOIN item_progress ip ON ip.item_id=i.id AND ip.user_id=? AND ip.learning_status='MASTERED'
-                  WHERE li.lesson_id=l.id AND i.status='PUBLISHED') mastered_items,
+                """ + TOTAL_ITEMS + " total_items," + MASTERED_ITEMS + """
+                mastered_items,
                 (COALESCE(p.status='COMPLETED',FALSE) OR EXISTS(SELECT 1 FROM learning_attempts a
                   WHERE a.user_id=? AND a.lesson_id=l.id AND a.status='COMPLETED')) completed,
                 (COALESCE(p.status='IN_PROGRESS',FALSE) OR EXISTS(SELECT 1 FROM learning_attempts a

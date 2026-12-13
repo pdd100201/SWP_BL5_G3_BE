@@ -3,7 +3,8 @@ package com.koreanlearning.api.features.authentication.service.impl;
 import com.koreanlearning.api.features.account.service.AccountService;
 import com.koreanlearning.api.features.authentication.dto.LoginRequest;
 import com.koreanlearning.api.features.authentication.dto.AuthSessionResponse;
-import com.koreanlearning.api.features.administration.service.ModuleGrantService;
+import com.koreanlearning.api.features.authentication.dto.GoogleLoginRequest;
+import com.koreanlearning.api.features.authentication.service.GoogleSignInService;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.web.csrf.CsrfToken;
 import com.koreanlearning.api.features.authentication.service.AuthService;
@@ -36,14 +37,14 @@ import tools.jackson.databind.JsonNode;
 @Service
 public class AuthServiceImpl implements AuthService {
     private final AccountService accounts;
-    private final ModuleGrantService grants;
+    private final GoogleSignInService google;
     private final AuthenticationManager authentication;
     private final HttpSessionSecurityContextRepository contexts = new HttpSessionSecurityContextRepository();
     private final HttpSessionCsrfTokenRepository csrf = new HttpSessionCsrfTokenRepository();
 
-    public AuthServiceImpl(AccountService accounts, DatabaseUserDetails users, ModuleGrantService grants) {
+    public AuthServiceImpl(AccountService accounts, DatabaseUserDetails users, GoogleSignInService google) {
         this.accounts = accounts;
-        this.grants = grants;
+        this.google = google;
         var provider = new DaoAuthenticationProvider(users);
         provider.setPasswordEncoder(PasswordEncoderFactories.createDelegatingPasswordEncoder());
         this.authentication = new ProviderManager(provider);
@@ -83,6 +84,19 @@ public class AuthServiceImpl implements AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
 
+        return establishSession(user, request, response);
+    }
+
+    @Override
+    public JsonNode googleLogin(GoogleLoginRequest input, HttpServletRequest request, HttpServletResponse response) {
+        var identity = google.verify(input.credential(), request);
+        var details = accounts.googleUser(identity.subject(), identity.email(), identity.displayName(), input.currentPassword());
+        var user = UsernamePasswordAuthenticationToken.authenticated(details, null, details.getAuthorities());
+        user.eraseCredentials();
+        return establishSession(user, request, response);
+    }
+
+    private JsonNode establishSession(Authentication user, HttpServletRequest request, HttpServletResponse response) {
         JsonNode profile = accounts.profile(user.getName());
         new CompositeSessionAuthenticationStrategy(List.of(
                 new ChangeSessionIdAuthenticationStrategy(),

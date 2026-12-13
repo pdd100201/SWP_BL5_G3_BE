@@ -36,9 +36,11 @@ public class ReadingRepository {
             ORDER BY l.revision DESC LIMIT 1
             """, code).stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         List<JsonNode> questions = queries.query("""
-            SELECT JSON_OBJECT('id',CAST(id AS CHAR),'prompt',prompt,'explanation',COALESCE(explanation,''))
-            FROM questions WHERE lesson_id=? AND status='PUBLISHED' AND question_type='READING_CHOICE'
-            ORDER BY display_order,id
+            SELECT JSON_OBJECT('id',CAST(q.id AS CHAR),'prompt',q.prompt,'explanation',COALESCE(q.explanation,''))
+            FROM questions q WHERE q.lesson_id=? AND q.status='PUBLISHED' AND q.question_type='READING_CHOICE'
+              AND q.revision=(SELECT MAX(x.revision) FROM questions x
+                WHERE x.code=q.code AND x.lesson_id=q.lesson_id AND x.status='PUBLISHED')
+            ORDER BY q.display_order,q.id
             """, passage.path("id").asString());
         for (JsonNode question : questions) {
             ((ObjectNode) question).set("choices", json.valueToTree(queries.query("""

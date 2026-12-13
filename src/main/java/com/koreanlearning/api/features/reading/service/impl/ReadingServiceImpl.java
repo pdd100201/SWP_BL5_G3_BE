@@ -4,6 +4,11 @@ import com.koreanlearning.api.features.reading.dto.ReadingSubmissionRequest;
 import com.koreanlearning.api.features.reading.repository.ReadingRepository;
 import com.koreanlearning.api.features.reading.service.ReadingService;
 import com.koreanlearning.api.shared.api.ApiData;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.TreeMap;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,18 +27,21 @@ public class ReadingServiceImpl implements ReadingService {
 
     public JsonNode get(String code) {
         ObjectNode passage = repository.get(code);
+        String contentVersion = contentVersion(passage);
         // Arbitrary content_json may contain authored answers; expose only the explicit reading fields.
         passage.remove("content");
         for (JsonNode question : passage.path("questions")) {
             ((ObjectNode) question).remove("explanation");
             for (JsonNode choice : question.path("choices")) ((ObjectNode) choice).remove("correct");
         }
+        passage.put("contentVersion", contentVersion);
         return passage;
     }
 
     public JsonNode check(String code, ReadingSubmissionRequest request) {
         JsonNode passage = repository.get(code);
-        if (passage.path("revision").asInt() != request.revision()) {
+        if (passage.path("revision").asInt() != request.revision()
+                || (request.contentVersion() != null && !contentVersion(passage).equals(request.contentVersion()))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Reading changed. Reload before answering.");
         }
         JsonNode questions = passage.path("questions");
@@ -59,5 +67,32 @@ public class ReadingServiceImpl implements ReadingService {
         ObjectNode result = json.createObjectNode().put("code", code).put("correct", correct).put("total", questions.size());
         result.set("feedback", feedback);
         return result;
+    }
+
+    private String contentVersion(JsonNode passage) {
+        ObjectNode snapshot = (ObjectNode) passage.deepCopy();
+        snapshot.remove("content");
+        try {
+            byte[] bytes = json.writeValueAsString(canonical(snapshot)).getBytes(StandardCharsets.UTF_8);
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException(unavailable);
+        }
+    }
+
+    private JsonNode canonical(JsonNode value) {
+        if (value.isObject()) {
+            var fields = new TreeMap<String, JsonNode>();
+            value.properties().forEach(entry -> fields.put(entry.getKey(), canonical(entry.getValue())));
+            ObjectNode object = json.createObjectNode();
+            fields.forEach(object::set);
+            return object;
+        }
+        if (value.isArray()) {
+            var array = json.createArrayNode();
+            value.forEach(element -> array.add(canonical(element)));
+            return array;
+        }
+        return value;
     }
 }

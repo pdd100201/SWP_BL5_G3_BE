@@ -8,9 +8,9 @@ import com.koreanlearning.api.features.contentmanagement.dto.LearningContentDto.
 import com.koreanlearning.api.features.contentmanagement.dto.LearningContentDto.Snapshot;
 import com.koreanlearning.api.features.contentmanagement.dto.LearningContentDto.Submission;
 import com.koreanlearning.api.features.contentmanagement.service.LearningContentService;
-import com.koreanlearning.api.features.administration.service.ModuleGrantService;
+import com.koreanlearning.api.features.authentication.service.AuthService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,18 +27,18 @@ import tools.jackson.databind.JsonNode;
 @RequestMapping("/api/v1/learning-catalog")
 public class LearningContentController {
     private final LearningContentService catalog;
-    private final ModuleGrantService grants;
+    private final AuthService auth;
 
-    public LearningContentController(LearningContentService catalog, ModuleGrantService grants) {
+    public LearningContentController(LearningContentService catalog, AuthService auth) {
         this.catalog = catalog;
-        this.grants = grants;
+        this.auth = auth;
     }
 
     @GetMapping("/session")
-    public Session session(Authentication user, CsrfToken csrf) {
-        List<String> modules = has(user, "ROLE_MANAGER") ? grants.modulesFor(user) : List.of();
-        String role = has(user, "ROLE_ADMIN") ? "admin" : has(user, "ROLE_MANAGER") ? "manager" : "learner";
-        return new Session(role, user != null && user.isAuthenticated(), modules, csrf.getHeaderName(), csrf.getToken());
+    public Session session(Authentication user, CsrfToken csrf, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        var session = auth.session(user, csrf);
+        return new Session(session.role(), session.authenticated(), session.managerModules(), session.csrfHeader(), session.csrfToken());
     }
 
     @GetMapping("/published/{kind}")

@@ -38,6 +38,9 @@
     }
   ],
   "paths": {
+    "/api/v1/auth/providers": {"get":{"operationId":"getAuthenticationProviders","tags":["Authentication"],"summary":"Read available sign-in providers","description":"googleEnabled is false until GOOGLE_CLIENT_ID is configured. Does not expose secrets. Cache-Control: no-store.","x-implementation-status":"implemented","security":[],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["googleEnabled"],"properties":{"googleEnabled":{"type":"boolean"}}}}}}}}},
+    "/api/v1/auth/google/challenge": {"get":{"operationId":"createGoogleSignInChallenge","tags":["Authentication"],"summary":"Create a one-time Google sign-in nonce","description":"Pass clientId and nonce to Google Identity Services initialize(). Keep the same JSESSIONID for POST /auth/google. The newest challenge replaces the previous one; expires after 300 seconds. Cache-Control: no-store.","x-implementation-status":"implemented","security":[],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/GoogleSignInChallenge"}}}},"503":{"description":"Google sign-in is not configured"}}}},
+    "/api/v1/auth/google": {"post":{"operationId":"signInWithGoogle","tags":["Authentication"],"summary":"Sign in or create a learner with a verified Google ID token","description":"Same-origin JSON with CSRF. Server verifies RS256 signature, issuer, audience, azp, timestamps, verified email and single-use session nonce. New identities create ACTIVE LEARNER accounts. Existing bindings resolve by Google sub, never by email alone. An unlinked existing email requires currentPassword to prove ownership (409 when absent, 401 when incorrect); get a new challenge before retrying. Role/status come from DB. No access/ID tokens are stored or returned. Requires database/authentication-google.sql and GOOGLE_CLIENT_ID. Returns profile and rotates the local session/CSRF; call GET /auth/session afterward.","x-implementation-status":"implemented","security":[],"parameters":[{"name":"X-CSRF-TOKEN","in":"header","required":true,"schema":{"type":"string"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/GoogleSignInRequest"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Account"}}}},"400":{"description":"Invalid request"},"401":{"description":"Invalid Google credential, expired/replayed/missing challenge, invalid password or locked account"},"403":{"description":"Missing or invalid CSRF token"},"409":{"description":"Existing account requires password confirmation, conflicting binding or concurrent creation"},"503":{"description":"Google sign-in is not configured"}}}},
     "/api/v1/resources/library": {"get":{"operationId":"searchLearningLibrary","tags":["Learning Resources"],"summary":"Search the published learning library","description":"Public read API (UC-30–34/47/56). Database-backed published records only; no demo fallback. Requires database/resources-community.sql. Search treats % and _ as literal characters. Pagination returns at most size items with hasNext.","x-implementation-status":"implemented","security":[],"parameters":[{"name":"q","in":"query","required":false,"schema":{"type":"string","maxLength":200,"default":""}},{"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":0,"default":0}},{"name":"size","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":100,"default":20}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicLibraryPage"}}}},"400":{"description":"Invalid filter, resource code or pagination"}}}},
     "/api/v1/resources/books": {"get":{"operationId":"findRecommendedBooks","tags":["Books"],"summary":"Search books by title, publisher or seller","description":"Public read API (UC-30–34/47/56). Database-backed published records only; no demo fallback. Requires database/resources-community.sql. Search treats % and _ as literal characters. Pagination returns at most size items with hasNext.","x-implementation-status":"implemented","security":[],"parameters":[{"name":"q","in":"query","required":false,"schema":{"type":"string","maxLength":200,"default":""}},{"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":0,"default":0}},{"name":"size","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":100,"default":20}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicBookPage"}}}},"400":{"description":"Invalid filter, resource code or pagination"}}}},
     "/api/v1/resources/podcasts": {"get":{"operationId":"findPodcastEpisodes","tags":["Podcasts"],"summary":"Search episodes and return source links for playback or client-side copy","description":"Public read API (UC-30–34/47/56). Database-backed published records only; no demo fallback. Requires database/resources-community.sql. Search treats % and _ as literal characters. Pagination returns at most size items with hasNext.","x-implementation-status":"implemented","security":[],"parameters":[{"name":"q","in":"query","required":false,"schema":{"type":"string","maxLength":200,"default":""}},{"name":"page","in":"query","required":false,"schema":{"type":"integer","minimum":0,"default":0}},{"name":"size","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":100,"default":20}},{"name":"order","in":"query","required":false,"schema":{"type":"string","enum":["newest","channel"],"default":"newest"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicPodcastPage"}}}},"400":{"description":"Invalid filter, resource code or pagination"}}}},
@@ -2089,6 +2092,9 @@
               }
             }
           },
+          "403": {
+            "description": "Missing or invalid CSRF token"
+          },
           "404": {
             "description": "Resource unavailable or outside caller's ownership",
             "content": {
@@ -2110,7 +2116,7 @@
             }
           }
         },
-        "description": "Create an ACTIVE learner with a hashed password. Duplicate email returns 409; email verification is not implemented.",
+        "description": "Create an ACTIVE LEARNER account with a hashed password; ignore caller-supplied role/status. Password must be at least 12 characters and at most 72 UTF-8 bytes. Reject blank display names. Duplicate email returns 409. Does not automatically log in; email verification is not implemented.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2120,7 +2126,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/auth/login": {
@@ -2147,12 +2163,6 @@
               }
             },
             "headers": {
-              "X-CSRF-Token": {
-                "description": "Session CSRF token",
-                "schema": {
-                  "type": "string"
-                }
-              },
               "Set-Cookie": {
                 "description": "HttpOnly session cookie",
                 "schema": {
@@ -2170,6 +2180,12 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing, locked or invalid credentials"
+          },
+          "403": {
+            "description": "Missing or invalid CSRF token"
           },
           "404": {
             "description": "Resource unavailable or outside caller's ownership",
@@ -2192,7 +2208,7 @@
             }
           }
         },
-        "description": "Require same-origin JSON. Reject invalid credentials and locked accounts.",
+        "description": "Same-origin JSON with CSRF from GET /auth/session. Authenticate ACTIVE accounts, rotate session ID, invalidate the old CSRF token, return profile. Fetch /auth/session again for the new token. Invalid credentials return 401 without revealing account existence.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2202,7 +2218,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/auth/session": {
@@ -2288,7 +2314,7 @@
         "x-implementation-status": "implemented",
         "x-access": "PUBLIC",
         "security": [],
-        "description": "Creates an anonymous CSRF session when signed out. Returns the authenticated role when signed in. Cache-Control: no-store.",
+        "description": "Creates an anonymous CSRF session when signed out. Returns the authenticated role when signed in. Cache-Control: no-store. Account status and role are refreshed on authenticated requests. Locked/deleted accounts lose the current session; protected requests are then rejected. Public APIs remain public. Unlocking does not restore invalidated sessions.",
         "responses": {
           "200": {
             "description": "Current session",
@@ -12809,6 +12835,8 @@
       }
     },
     "schemas": {
+    "GoogleSignInChallenge": {"type":"object","required":["clientId","nonce","expiresInSeconds"],"properties":{"clientId":{"type":"string"},"nonce":{"type":"string"},"expiresInSeconds":{"type":"integer","enum":[300]}}},
+    "GoogleSignInRequest": {"type":"object","required":["credential"],"properties":{"credential":{"type":"string","minLength":1,"maxLength":10000,"writeOnly":true,"description":"Google Identity Services callback credential (signed ID token), not an access token."},"currentPassword":{"type":"string","maxLength":72,"writeOnly":true,"description":"Only needed to link an existing password account after a verified Google sign-in. Maximum 72 UTF-8 bytes."}}},
     "PublicLibraryResource": {"type":"object","required":["code","title","description","category","path","url"],"properties":{"code":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"category":{"type":"string"},"path":{"type":"string","description":"Safe internal route, or empty when unavailable."},"url":{"type":"string","description":"HTTP(S) source link, or empty when unavailable."}}},
     "PublicBook": {"type":"object","required":["code","title","description","publisher","seller","url"],"properties":{"code":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"publisher":{"type":"string"},"seller":{"type":"string"},"url":{"type":"string"}}},
     "PublicPodcastEpisode": {"type":"object","required":["code","title","description","channel","platform","url","videoId","publishedAt"],"properties":{"code":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"channel":{"type":"string"},"platform":{"type":"string"},"url":{"type":"string"},"videoId":{"type":"string"},"publishedAt":{"type":"string","nullable":true,"description":"Publication date/time in UTC, without timezone suffix; null when not supplied."}}},
