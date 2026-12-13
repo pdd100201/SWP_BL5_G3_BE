@@ -42,7 +42,8 @@ final class LearningContentValidation {
             int start = number(cue, "start", 0, end - 1);
             require(start > previous, "Subtitle times must increase");
             text(cue, "korean", 300);
-            text(cue, "meaning", 300);
+            require(cue.path("meaning").isString() && cue.path("meaning").asString().length() <= 300,
+                    "Invalid meaning");
             require(cue.path("romanization").isString() && cue.path("romanization").asString().length() <= 300,
                     "Invalid romanization");
             previous = start;

@@ -12954,67 +12954,68 @@
         ]
       },
       "LearningCatalogVideo": {
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "maxLength": 140
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "videoId": {
+      "type": "string",
+      "maxLength": 11,
+      "pattern": "^[A-Za-z0-9_-]{11}$"
+    },
+    "end": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400
+    },
+    "cues": {
+      "type": "array",
+      "items": {
         "type": "object",
         "properties": {
-          "title": {
-            "type": "string",
-            "maxLength": 140
-          },
-          "author": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "videoId": {
-            "type": "string",
-            "maxLength": 11,
-            "pattern": "^[A-Za-z0-9_-]{11}$"
-          },
-          "end": {
+          "start": {
             "type": "integer",
-            "minimum": 1,
-            "maximum": 86400
+            "minimum": 0
           },
-          "cues": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "start": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "korean": {
-                  "type": "string",
-                  "maxLength": 300
-                },
-                "meaning": {
-                  "type": "string",
-                  "maxLength": 300
-                },
-                "romanization": {
-                  "type": "string",
-                  "maxLength": 300
-                }
-              },
-              "required": [
-                "start",
-                "korean",
-                "meaning",
-                "romanization"
-              ]
-            },
-            "minItems": 1,
-            "maxItems": 200
+          "korean": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "meaning": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Optional Vietnamese translation. Send an empty string when no translation is provided."
+          },
+          "romanization": {
+            "type": "string",
+            "maxLength": 300
           }
         },
         "required": [
-          "title",
-          "author",
-          "videoId",
-          "end",
-          "cues"
+          "start",
+          "korean",
+          "meaning",
+          "romanization"
         ]
       },
+      "minItems": 1,
+      "maxItems": 200
+    }
+  },
+  "required": [
+    "title",
+    "author",
+    "videoId",
+    "end",
+    "cues"
+  ]
+},
       "LearningCatalogTopik": {
         "type": "object",
         "properties": {
