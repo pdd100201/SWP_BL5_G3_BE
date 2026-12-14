@@ -48,7 +48,8 @@ public class LearningContentRepository {
                     data.put("level","TOPIK_II".equals(row.get("exam_group"))?"TOPIK II":"TOPIK I");
                     Number seconds=(Number)row.get("duration_seconds");
                     data.put("duration",seconds==null?1:seconds.intValue()/60);
-                    data.set("questions", json.valueToTree(topikQuestions(((Number) row.get("id")).longValue())));
+                    data.set("questions", json.valueToTree(topikQuestions(
+                            ((Number) row.get("id")).longValue(), status)));
                 }
             }
             if(status.equals("PUBLISHED"))entry.set("published",data);
@@ -97,15 +98,15 @@ public class LearningContentRepository {
     private JsonNode read(Object value){return value==null?json.createObjectNode():json.readTree(value.toString());}
     private JsonNode readArray(Object value){return value==null?json.createArrayNode():json.readTree(value.toString());}
 
-    private List<ObjectNode> topikQuestions(long lessonId) {
+    private List<ObjectNode> topikQuestions(long lessonId, String lessonStatus) {
         List<ObjectNode> result = new ArrayList<>();
         List<Map<String, Object>> rows = jdbc.queryForList("""
             SELECT q.id,q.section_code,q.prompt,q.korean_text,q.display_order
             FROM questions q
-            WHERE q.lesson_id=? AND q.status='PUBLISHED'
-              AND q.revision=(SELECT MAX(x.revision) FROM questions x WHERE x.code=q.code AND x.status='PUBLISHED')
+            WHERE q.lesson_id=? AND q.status=?
+              AND q.revision=(SELECT MAX(x.revision) FROM questions x WHERE x.code=q.code AND x.status=?)
             ORDER BY q.display_order,q.id
-            """, lessonId);
+        """, lessonId, lessonStatus, lessonStatus);
         for (Map<String, Object> row : rows) {
             long questionId = ((Number) row.get("id")).longValue();
             boolean listening = "LISTENING".equals(row.get("section_code"));
