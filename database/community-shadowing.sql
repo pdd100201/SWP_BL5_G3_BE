@@ -2,13 +2,13 @@ USE korean_learning_v2;
 
 CREATE TABLE IF NOT EXISTS community_shadowing_submissions (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    owner_id BIGINT UNSIGNED NOT NULL,
+    owner_id BIGINT NOT NULL,
     title VARCHAR(200) NOT NULL,
     video_url VARCHAR(1000) NOT NULL,
     cues_json JSON NOT NULL,
     status ENUM('PENDING_REVIEW','PUBLISHED','REJECTED') NOT NULL DEFAULT 'PENDING_REVIEW',
     review_note VARCHAR(500) NOT NULL DEFAULT '',
-    reviewed_by BIGINT UNSIGNED NULL,
+    reviewed_by BIGINT NULL,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     reviewed_at DATETIME(6) NULL,
     CONSTRAINT fk_community_shadowing_owner FOREIGN KEY (owner_id) REFERENCES users(id),

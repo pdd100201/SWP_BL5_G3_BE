@@ -20,9 +20,9 @@ public class CommunityShadowingRepository {
         this.json = json;
     }
 
-    public List<JsonNode> published() { return rows("status='PUBLISHED'"); }
-    public List<JsonNode> mine(String email) { return rows("owner_id=" + accounts.userId(email)); }
-    public List<JsonNode> pending() { return rows("status='PENDING_REVIEW'"); }
+    public List<JsonNode> published() { return rows("s.status=?", "PUBLISHED"); }
+    public List<JsonNode> mine(String email) { return rows("s.owner_id=?", accounts.userId(email)); }
+    public List<JsonNode> pending() { return rows("s.status=?", "PENDING_REVIEW"); }
 
     public JsonNode create(String email, JsonNode input) {
         jdbc.update("INSERT INTO community_shadowing_submissions(owner_id,title,video_url,cues_json) VALUES(?,?,?,?)",
@@ -36,12 +36,13 @@ public class CommunityShadowingRepository {
             status, note == null ? "" : note.trim(), accounts.userId(email), id);
     }
 
-    private List<JsonNode> rows(String condition) {
+    private List<JsonNode> rows(String condition, Object parameter) {
         return jdbc.query("""
             SELECT s.id,s.title,s.video_url,s.cues_json,s.status,s.review_note,
                    COALESCE(u.display_name,u.email) author
             FROM community_shadowing_submissions s JOIN users u ON u.id=s.owner_id
-            WHERE """ + condition + " ORDER BY s.created_at DESC", (row, index) -> {
+            WHERE
+            """ + condition + " ORDER BY s.created_at DESC,s.id DESC", (row, index) -> {
                 ObjectNode result = json.createObjectNode()
                     .put("id", row.getLong("id"))
                     .put("title", row.getString("title"))
@@ -51,6 +52,6 @@ public class CommunityShadowingRepository {
                     .put("author", row.getString("author"));
                 result.set("cues", json.readTree(row.getString("cues_json")));
                 return result;
-            });
+            }, parameter);
     }
 }
