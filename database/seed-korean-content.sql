@@ -79,9 +79,14 @@ ON DUPLICATE KEY UPDATE status='PUBLISHED';
 INSERT INTO learning_collections (code,module_code,title,description,topik_band,display_order,status)
 VALUES
  ('hangul-basic','hangul','Hangul căn bản','Nguyên âm và phụ âm nền tảng.',1,1,'PUBLISHED'),
- ('pronunciation-basic','pronunciation','Lộ trình phát âm tiếng Hàn','Luyện phân biệt nguyên âm và phụ âm.',1,2,'PUBLISHED'),
- ('reading-topik-1','reading','Đọc hiểu TOPIK I','Đoạn đọc ngắn và câu hỏi trắc nghiệm.',1,3,'PUBLISHED'),
- ('topik-1-practice','topik','Luyện thi TOPIK I','Bài luyện nghe và đọc cấp độ TOPIK I.',1,4,'PUBLISHED')
+ ('pronunciation-basic','pronunciation','Nguyên âm đơn','Luyện phát âm ㅏ, ㅓ, ㅗ, ㅜ.',1,2,'PUBLISHED'),
+ ('pronunciation-compound','pronunciation','Nguyên âm ghép','Luyện các âm ghép và khẩu hình.',1,3,'PUBLISHED'),
+ ('pronunciation-basic-consonants','pronunciation','Phụ âm cơ bản','Luyện nhóm phụ âm nền tảng.',1,4,'PUBLISHED'),
+ ('pronunciation-aspirated','pronunciation','Phụ âm bật hơi','Phân biệt âm thường, âm bật hơi và âm căng.',1,5,'PUBLISHED'),
+ ('pronunciation-final','pronunciation','Âm cuối Batchim','Luyện các quy tắc phát âm âm cuối.',1,6,'PUBLISHED'),
+ ('pronunciation-linking','pronunciation','Quy tắc nối âm','Luyện nối âm trong câu tiếng Hàn.',1,7,'PUBLISHED'),
+ ('reading-topik-1','reading','Đọc hiểu TOPIK I','Đoạn đọc ngắn và câu hỏi trắc nghiệm.',1,8,'PUBLISHED'),
+ ('topik-1-practice','topik','Luyện thi TOPIK I','Bài luyện nghe và đọc cấp độ TOPIK I.',1,9,'PUBLISHED')
 ON DUPLICATE KEY UPDATE status='PUBLISHED',title=VALUES(title),description=VALUES(description);
 
 SET @pron_collection = (SELECT id FROM learning_collections WHERE code='pronunciation-basic');
@@ -96,9 +101,31 @@ VALUES
  ('topik-1-set-1',1,@topik_collection,'TOPIK','Đề luyện TOPIK I số 1','Bài luyện tổng hợp nghe và đọc.',NULL,NULL,JSON_OBJECT('level','TOPIK I'),1200,1,'PUBLISHED')
 ON DUPLICATE KEY UPDATE status='PUBLISHED',title=VALUES(title),description=VALUES(description),content_json=VALUES(content_json);
 
+INSERT INTO lessons
+ (code,revision,collection_id,lesson_type,title,description,content_json,duration_seconds,display_order,status)
+SELECT v.code,1,c.id,'PRONUNCIATION',v.title,v.description,JSON_OBJECT('soundCodes',JSON_ARRAY()),300,1,'PUBLISHED'
+FROM (SELECT 'pron-compound-1' code,'Nguyên âm ghép cơ bản' title,'Làm quen với các nguyên âm ghép.' description,'pronunciation-compound' collection_code UNION ALL
+ SELECT 'pron-basic-consonants-1','Phụ âm cơ bản','Luyện nhóm phụ âm cơ bản.','pronunciation-basic-consonants' UNION ALL
+ SELECT 'pron-aspirated-1','Phụ âm bật hơi','Phân biệt âm bật hơi trong tiếng Hàn.','pronunciation-aspirated' UNION ALL
+ SELECT 'pron-final-1','Âm cuối Batchim','Luyện các âm cuối thường gặp.','pronunciation-final' UNION ALL
+ SELECT 'pron-linking-1','Quy tắc nối âm','Luyện nối âm qua từ và câu ngắn.','pronunciation-linking') v
+JOIN learning_collections c ON c.code=v.collection_code
+ON DUPLICATE KEY UPDATE status='PUBLISHED',title=VALUES(title),description=VALUES(description);
+
 SET @pron_lesson = (SELECT id FROM lessons WHERE code='pron-vowels-1' AND revision=1);
 SET @reading_lesson = (SELECT id FROM lessons WHERE code='reading-greeting-1' AND revision=1);
 SET @topik_lesson = (SELECT id FROM lessons WHERE code='topik-1-set-1' AND revision=1);
+
+INSERT INTO lesson_items (lesson_id,item_id,display_order,required)
+SELECT l.id,i.id,v.ord,TRUE
+FROM (SELECT 'pron-compound-1' lesson_code,'sound-vowel-a' item_code,0 ord UNION ALL SELECT 'pron-compound-1','sound-vowel-eo',1 UNION ALL
+ SELECT 'pron-basic-consonants-1','sound-consonant-g',0 UNION ALL SELECT 'pron-basic-consonants-1','sound-consonant-n',1 UNION ALL
+ SELECT 'pron-basic-consonants-1','sound-consonant-m',2 UNION ALL SELECT 'pron-aspirated-1','sound-consonant-s',0 UNION ALL
+ SELECT 'pron-final-1','sound-consonant-g',0 UNION ALL SELECT 'pron-final-1','sound-consonant-n',1 UNION ALL
+ SELECT 'pron-linking-1','sound-vowel-o',0 UNION ALL SELECT 'pron-linking-1','sound-vowel-u',1) v
+JOIN lessons l ON l.code=v.lesson_code AND l.revision=1
+JOIN learning_items i ON i.code=v.item_code AND i.revision=1 AND i.item_type='SOUND'
+ON DUPLICATE KEY UPDATE display_order=VALUES(display_order);
 
 INSERT INTO lesson_items (lesson_id,item_id,display_order,required)
 SELECT @pron_lesson,id,display_order,TRUE FROM (
@@ -131,20 +158,168 @@ FROM questions q JOIN (
 ) v ON v.code=q.code
 ON DUPLICATE KEY UPDATE option_text=VALUES(option_text),is_correct=VALUES(is_correct);
 
--- 6. Tài nguyên học tiếng Hàn.
+-- Thêm đủ 20 câu nhìn chữ để các lựa chọn 5, 10 và 20 câu đều hoạt động.
+INSERT INTO questions
+ (code,revision,lesson_id,target_item_id,question_type,section_code,prompt,explanation,display_order,status)
+SELECT v.code,1,NULL,i.id,'MEANING_CHOICE','GENERAL',v.prompt,v.explanation,v.ord,'PUBLISHED'
+FROM (SELECT 'recognize-a-1' code,'Chọn chữ phát âm là a.' prompt,'ㅏ phát âm là a.' explanation,1 ord,'hangul-a' item_code UNION ALL
+ SELECT 'recognize-eo-1','Chọn chữ phát âm là eo.','ㅓ phát âm là eo.',2,'hangul-eo' UNION ALL
+ SELECT 'recognize-o-1','Chọn chữ phát âm là o.','ㅗ phát âm là o.',3,'hangul-o' UNION ALL
+ SELECT 'recognize-u-1','Chọn chữ phát âm là u.','ㅜ phát âm là u.',4,'hangul-u' UNION ALL
+ SELECT 'recognize-eu-1','Chọn chữ phát âm là eu.','ㅡ phát âm là eu.',5,'hangul-eu' UNION ALL
+ SELECT 'recognize-i-1','Chọn chữ phát âm là i.','ㅣ phát âm là i.',6,'hangul-i' UNION ALL
+ SELECT 'recognize-g-1','Chọn phụ âm g/k.','ㄱ là phụ âm g/k.',7,'hangul-g' UNION ALL
+ SELECT 'recognize-n-1','Chọn phụ âm n.','ㄴ là phụ âm n.',8,'hangul-n' UNION ALL
+ SELECT 'recognize-d-1','Chọn phụ âm d/t.','ㄷ là phụ âm d/t.',9,'hangul-d' UNION ALL
+ SELECT 'recognize-r-1','Chọn phụ âm r/l.','ㄹ là phụ âm r/l.',10,'hangul-r' UNION ALL
+ SELECT 'recognize-m-1','Chọn phụ âm m.','ㅁ là phụ âm m.',11,'hangul-m' UNION ALL
+ SELECT 'recognize-b-1','Chọn phụ âm b/p.','ㅂ là phụ âm b/p.',12,'hangul-b' UNION ALL
+ SELECT 'recognize-s-1','Chọn phụ âm s.','ㅅ là phụ âm s.',13,'hangul-s' UNION ALL
+ SELECT 'recognize-j-1','Chọn phụ âm j.','ㅈ là phụ âm j.',14,'hangul-j' UNION ALL
+ SELECT 'recognize-a-2','Trong các chữ sau, đâu là a?','ㅏ là a.',15,'hangul-a' UNION ALL
+ SELECT 'recognize-eo-2','Trong các chữ sau, đâu là eo?','ㅓ là eo.',16,'hangul-eo' UNION ALL
+ SELECT 'recognize-o-2','Trong các chữ sau, đâu là o?','ㅗ là o.',17,'hangul-o' UNION ALL
+ SELECT 'recognize-u-2','Trong các chữ sau, đâu là u?','ㅜ là u.',18,'hangul-u' UNION ALL
+ SELECT 'recognize-g-2','Trong các chữ sau, đâu là g/k?','ㄱ là g/k.',19,'hangul-g' UNION ALL
+ SELECT 'recognize-n-2','Trong các chữ sau, đâu là n?','ㄴ là n.',20,'hangul-n') v
+ JOIN learning_items i ON i.code=v.item_code AND i.item_type='HANGUL' AND i.revision=1
+ON DUPLICATE KEY UPDATE status='PUBLISHED',prompt=VALUES(prompt),explanation=VALUES(explanation);
+
+INSERT INTO question_options (question_id,option_text,display_order,is_correct)
+SELECT q.id, v.option_text, v.display_order, v.is_correct
+FROM questions q JOIN (
+ SELECT 'recognize-a-1' code,'ㅏ' option_text,0 display_order,1 is_correct UNION ALL SELECT 'recognize-a-1','ㅓ',1,0 UNION ALL SELECT 'recognize-a-1','ㅗ',2,0
+ UNION ALL SELECT 'recognize-eo-1','ㅓ',0,1 UNION ALL SELECT 'recognize-eo-1','ㅏ',1,0 UNION ALL SELECT 'recognize-eo-1','ㅜ',2,0
+ UNION ALL SELECT 'recognize-o-1','ㅗ',0,1 UNION ALL SELECT 'recognize-o-1','ㅜ',1,0 UNION ALL SELECT 'recognize-o-1','ㅡ',2,0
+ UNION ALL SELECT 'recognize-u-1','ㅜ',0,1 UNION ALL SELECT 'recognize-u-1','ㅗ',1,0 UNION ALL SELECT 'recognize-u-1','ㅓ',2,0
+ UNION ALL SELECT 'recognize-eu-1','ㅡ',0,1 UNION ALL SELECT 'recognize-eu-1','ㅣ',1,0 UNION ALL SELECT 'recognize-eu-1','ㅏ',2,0
+ UNION ALL SELECT 'recognize-i-1','ㅣ',0,1 UNION ALL SELECT 'recognize-i-1','ㅡ',1,0 UNION ALL SELECT 'recognize-i-1','ㅏ',2,0
+ UNION ALL SELECT 'recognize-g-1','ㄱ',0,1 UNION ALL SELECT 'recognize-g-1','ㄴ',1,0 UNION ALL SELECT 'recognize-g-1','ㄷ',2,0
+ UNION ALL SELECT 'recognize-n-1','ㄴ',0,1 UNION ALL SELECT 'recognize-n-1','ㄱ',1,0 UNION ALL SELECT 'recognize-n-1','ㅁ',2,0
+ UNION ALL SELECT 'recognize-d-1','ㄷ',0,1 UNION ALL SELECT 'recognize-d-1','ㄱ',1,0 UNION ALL SELECT 'recognize-d-1','ㄴ',2,0
+ UNION ALL SELECT 'recognize-r-1','ㄹ',0,1 UNION ALL SELECT 'recognize-r-1','ㅂ',1,0 UNION ALL SELECT 'recognize-r-1','ㅅ',2,0
+ UNION ALL SELECT 'recognize-m-1','ㅁ',0,1 UNION ALL SELECT 'recognize-m-1','ㄴ',1,0 UNION ALL SELECT 'recognize-m-1','ㅂ',2,0
+ UNION ALL SELECT 'recognize-b-1','ㅂ',0,1 UNION ALL SELECT 'recognize-b-1','ㅁ',1,0 UNION ALL SELECT 'recognize-b-1','ㅅ',2,0
+ UNION ALL SELECT 'recognize-s-1','ㅅ',0,1 UNION ALL SELECT 'recognize-s-1','ㅈ',1,0 UNION ALL SELECT 'recognize-s-1','ㄹ',2,0
+ UNION ALL SELECT 'recognize-j-1','ㅈ',0,1 UNION ALL SELECT 'recognize-j-1','ㅅ',1,0 UNION ALL SELECT 'recognize-j-1','ㄱ',2,0
+ UNION ALL SELECT 'recognize-a-2','ㅏ',0,1 UNION ALL SELECT 'recognize-a-2','ㅓ',1,0 UNION ALL SELECT 'recognize-a-2','ㅣ',2,0
+ UNION ALL SELECT 'recognize-eo-2','ㅓ',0,1 UNION ALL SELECT 'recognize-eo-2','ㅗ',1,0 UNION ALL SELECT 'recognize-eo-2','ㅡ',2,0
+ UNION ALL SELECT 'recognize-o-2','ㅗ',0,1 UNION ALL SELECT 'recognize-o-2','ㅜ',1,0 UNION ALL SELECT 'recognize-o-2','ㅏ',2,0
+ UNION ALL SELECT 'recognize-u-2','ㅜ',0,1 UNION ALL SELECT 'recognize-u-2','ㅗ',1,0 UNION ALL SELECT 'recognize-u-2','ㅓ',2,0
+ UNION ALL SELECT 'recognize-g-2','ㄱ',0,1 UNION ALL SELECT 'recognize-g-2','ㄷ',1,0 UNION ALL SELECT 'recognize-g-2','ㅁ',2,0
+ UNION ALL SELECT 'recognize-n-2','ㄴ',0,1 UNION ALL SELECT 'recognize-n-2','ㄹ',1,0 UNION ALL SELECT 'recognize-n-2','ㅂ',2,0
+) v ON v.code=q.code
+ON DUPLICATE KEY UPDATE option_text=VALUES(option_text),is_correct=VALUES(is_correct);
+
+-- Recognition UI hiển thị prompt bằng cỡ chữ Hangul lớn; prompt phải là ký tự,
+-- không phải câu hướng dẫn. Lấy đúng ký tự từ learning_items.
+UPDATE questions q
+JOIN learning_items i ON i.id=q.target_item_id AND i.item_type='HANGUL' AND i.revision=1
+SET q.prompt=i.korean_text
+WHERE q.code LIKE 'recognize-%' OR q.code='recognize-hangul-a';
+
+-- 20 câu nghe. Khi chưa có file audio, FE đọc prompt từ DB bằng giọng ko-KR.
+INSERT INTO questions
+ (code,revision,question_type,section_code,prompt,explanation,display_order,status)
+VALUES
+ ('listen-a-1',1,'LISTENING_CHOICE','GENERAL','아','Âm nghe là 아.',1,'PUBLISHED'),
+ ('listen-eo-1',1,'LISTENING_CHOICE','GENERAL','어','Âm nghe là 어.',2,'PUBLISHED'),
+ ('listen-o-1',1,'LISTENING_CHOICE','GENERAL','오','Âm nghe là 오.',3,'PUBLISHED'),
+ ('listen-u-1',1,'LISTENING_CHOICE','GENERAL','우','Âm nghe là 우.',4,'PUBLISHED'),
+ ('listen-ga-1',1,'LISTENING_CHOICE','GENERAL','가','Âm nghe là 가.',5,'PUBLISHED'),
+ ('listen-na-1',1,'LISTENING_CHOICE','GENERAL','나','Âm nghe là 나.',6,'PUBLISHED'),
+ ('listen-da-1',1,'LISTENING_CHOICE','GENERAL','다','Âm nghe là 다.',7,'PUBLISHED'),
+ ('listen-ra-1',1,'LISTENING_CHOICE','GENERAL','라','Âm nghe là 라.',8,'PUBLISHED'),
+ ('listen-ma-1',1,'LISTENING_CHOICE','GENERAL','마','Âm nghe là 마.',9,'PUBLISHED'),
+ ('listen-ba-1',1,'LISTENING_CHOICE','GENERAL','바','Âm nghe là 바.',10,'PUBLISHED'),
+ ('listen-sa-1',1,'LISTENING_CHOICE','GENERAL','사','Âm nghe là 사.',11,'PUBLISHED'),
+ ('listen-ja-1',1,'LISTENING_CHOICE','GENERAL','자','Âm nghe là 자.',12,'PUBLISHED'),
+ ('listen-annyeong-1',1,'LISTENING_CHOICE','GENERAL','안녕','Âm nghe là 안녕.',13,'PUBLISHED'),
+ ('listen-hakgyo-1',1,'LISTENING_CHOICE','GENERAL','학교','Âm nghe là 학교.',14,'PUBLISHED'),
+ ('listen-haksaeng-1',1,'LISTENING_CHOICE','GENERAL','학생','Âm nghe là 학생.',15,'PUBLISHED'),
+ ('listen-chingu-1',1,'LISTENING_CHOICE','GENERAL','친구','Âm nghe là 친구.',16,'PUBLISHED'),
+ ('listen-hangugeo-1',1,'LISTENING_CHOICE','GENERAL','한국어','Âm nghe là 한국어.',17,'PUBLISHED'),
+ ('listen-gamsahamnida-1',1,'LISTENING_CHOICE','GENERAL','감사합니다','Âm nghe là 감사합니다.',18,'PUBLISHED'),
+ ('listen-annyeonghaseyo-1',1,'LISTENING_CHOICE','GENERAL','안녕하세요','Âm nghe là 안녕하세요.',19,'PUBLISHED'),
+ ('listen-uyu-1',1,'LISTENING_CHOICE','GENERAL','우유','Âm nghe là 우유.',20,'PUBLISHED')
+ON DUPLICATE KEY UPDATE prompt=VALUES(prompt),explanation=VALUES(explanation),status='PUBLISHED';
+
+INSERT INTO question_options (question_id,option_text,display_order,is_correct)
+SELECT q.id,v.option_text,v.display_order,v.is_correct FROM questions q JOIN (
+ SELECT 'listen-a-1' code,'아' option_text,0 display_order,1 is_correct UNION ALL SELECT 'listen-a-1','어',1,0 UNION ALL SELECT 'listen-a-1','오',2,0
+ UNION ALL SELECT 'listen-eo-1','어',0,1 UNION ALL SELECT 'listen-eo-1','아',1,0 UNION ALL SELECT 'listen-eo-1','우',2,0
+ UNION ALL SELECT 'listen-o-1','오',0,1 UNION ALL SELECT 'listen-o-1','우',1,0 UNION ALL SELECT 'listen-o-1','어',2,0
+ UNION ALL SELECT 'listen-u-1','우',0,1 UNION ALL SELECT 'listen-u-1','오',1,0 UNION ALL SELECT 'listen-u-1','아',2,0
+ UNION ALL SELECT 'listen-ga-1','가',0,1 UNION ALL SELECT 'listen-ga-1','나',1,0 UNION ALL SELECT 'listen-ga-1','다',2,0
+ UNION ALL SELECT 'listen-na-1','나',0,1 UNION ALL SELECT 'listen-na-1','가',1,0 UNION ALL SELECT 'listen-na-1','마',2,0
+ UNION ALL SELECT 'listen-da-1','다',0,1 UNION ALL SELECT 'listen-da-1','가',1,0 UNION ALL SELECT 'listen-da-1','나',2,0
+ UNION ALL SELECT 'listen-ra-1','라',0,1 UNION ALL SELECT 'listen-ra-1','마',1,0 UNION ALL SELECT 'listen-ra-1','바',2,0
+ UNION ALL SELECT 'listen-ma-1','마',0,1 UNION ALL SELECT 'listen-ma-1','나',1,0 UNION ALL SELECT 'listen-ma-1','라',2,0
+ UNION ALL SELECT 'listen-ba-1','바',0,1 UNION ALL SELECT 'listen-ba-1','마',1,0 UNION ALL SELECT 'listen-ba-1','사',2,0
+ UNION ALL SELECT 'listen-sa-1','사',0,1 UNION ALL SELECT 'listen-sa-1','자',1,0 UNION ALL SELECT 'listen-sa-1','라',2,0
+ UNION ALL SELECT 'listen-ja-1','자',0,1 UNION ALL SELECT 'listen-ja-1','사',1,0 UNION ALL SELECT 'listen-ja-1','가',2,0
+ UNION ALL SELECT 'listen-annyeong-1','안녕',0,1 UNION ALL SELECT 'listen-annyeong-1','안녕하세요',1,0 UNION ALL SELECT 'listen-annyeong-1','감사합니다',2,0
+ UNION ALL SELECT 'listen-hakgyo-1','학교',0,1 UNION ALL SELECT 'listen-hakgyo-1','학생',1,0 UNION ALL SELECT 'listen-hakgyo-1','친구',2,0
+ UNION ALL SELECT 'listen-haksaeng-1','학생',0,1 UNION ALL SELECT 'listen-haksaeng-1','학교',1,0 UNION ALL SELECT 'listen-haksaeng-1','친구',2,0
+ UNION ALL SELECT 'listen-chingu-1','친구',0,1 UNION ALL SELECT 'listen-chingu-1','학생',1,0 UNION ALL SELECT 'listen-chingu-1','학교',2,0
+ UNION ALL SELECT 'listen-hangugeo-1','한국어',0,1 UNION ALL SELECT 'listen-hangugeo-1','한국',1,0 UNION ALL SELECT 'listen-hangugeo-1','한국인',2,0
+ UNION ALL SELECT 'listen-gamsahamnida-1','감사합니다',0,1 UNION ALL SELECT 'listen-gamsahamnida-1','안녕하세요',1,0 UNION ALL SELECT 'listen-gamsahamnida-1','안녕',2,0
+ UNION ALL SELECT 'listen-annyeonghaseyo-1','안녕하세요',0,1 UNION ALL SELECT 'listen-annyeonghaseyo-1','안녕',1,0 UNION ALL SELECT 'listen-annyeonghaseyo-1','감사합니다',2,0
+ UNION ALL SELECT 'listen-uyu-1','우유',0,1 UNION ALL SELECT 'listen-uyu-1','오이',1,0 UNION ALL SELECT 'listen-uyu-1','오늘',2,0
+) v ON v.code=q.code
+ON DUPLICATE KEY UPDATE option_text=VALUES(option_text),is_correct=VALUES(is_correct);
+
+-- 6. Video Shadowing tiếng Hàn.
+INSERT INTO learning_collections
+ (code,module_code,title,description,topik_band,display_order,status)
+VALUES
+ ('shadowing-korean-beginner','shadowing','Hội thoại chào hỏi tiếng Hàn','Luyện nghe và nhắc lại các câu chào hỏi cơ bản.',1,1,'PUBLISHED')
+ON DUPLICATE KEY UPDATE status='PUBLISHED',title=VALUES(title),description=VALUES(description);
+
+INSERT INTO lessons
+ (code,revision,collection_id,lesson_type,title,description,korean_text,translation_text,video_url,content_json,exam_group,duration_seconds,display_order,status)
+SELECT
+ 'shadowing-korean-greetings',1,id,'SHADOWING','Chào hỏi và tự giới thiệu',
+ 'Luyện nghe, đọc phụ đề và nhắc lại các câu giao tiếp đầu tiên.',
+ '안녕하세요. 저는 민수입니다. 만나서 반갑습니다.',
+ 'Xin chào. Tôi là Minsu. Rất vui được gặp bạn.',
+ 'https://www.youtube.com/watch?v=c3lzZkgKZYo',
+ JSON_OBJECT(
+   'title','Chào hỏi và tự giới thiệu',
+   'author','Korean beginner conversation',
+   'videoId','c3lzZkgKZYo',
+   'cues',JSON_ARRAY(
+     JSON_OBJECT('start',88,'korean','안녕하세요','romanization','annyeonghaseyo','meaning','Xin chào.'),
+     JSON_OBJECT('start',116,'korean','저는 민수입니다','romanization','jeoneun Minsu-imnida','meaning','Tôi là Minsu.'),
+     JSON_OBJECT('start',159,'korean','만나서 반갑습니다','romanization','mannaseo bangapseumnida','meaning','Rất vui được gặp bạn.'),
+     JSON_OBJECT('start',212,'korean','잘 부탁드립니다','romanization','jal butakdeurimnida','meaning','Mong bạn giúp đỡ.'),
+     JSON_OBJECT('start',243,'korean','감사합니다','romanization','gamsahamnida','meaning','Cảm ơn.')
+   ),
+   'end',270
+ ),
+ NULL,270,1,'PUBLISHED'
+FROM learning_collections WHERE code='shadowing-korean-beginner'
+ON DUPLICATE KEY UPDATE
+ title=VALUES(title),description=VALUES(description),korean_text=VALUES(korean_text),
+ translation_text=VALUES(translation_text),video_url=VALUES(video_url),content_json=VALUES(content_json),status='PUBLISHED';
+
+-- 7. Tài nguyên học tiếng Hàn.
 INSERT INTO resource_links
  (code,resource_type,title,description,category,source_url,details_json,published_at,display_order,status)
 VALUES
- ('library-korean-pronunciation','LIBRARY','Tài liệu phát âm tiếng Hàn','Bảng nguyên âm và phụ âm Hangul cơ bản.','Phát âm','/pronunciation',JSON_OBJECT('path','/pronunciation'),UTC_TIMESTAMP(),1,'PUBLISHED'),
+ ('library-korean-drive','LIBRARY','Kho học liệu tiếng Hàn','Tài liệu học tiếng Hàn được quản lý trên Google Drive.','Google Drive','https://drive.google.com/drive/folders/1RriNxY7Wb-Zq1sxnw4bFIzlZcvp13NHI',JSON_OBJECT(),UTC_TIMESTAMP(),1,'PUBLISHED'),
  ('book-korean-basic-1','BOOK','Giáo trình tiếng Hàn tổng hợp 1','Tài liệu nhập môn dành cho người mới học.','TOPIK I','https://nuri.iksi.or.kr/',JSON_OBJECT('publisher','Đại học Quốc gia Seoul','seller','Nền tảng Nuri King Sejong'),UTC_TIMESTAMP(),1,'PUBLISHED'),
  ('podcast-korean-beginner-1','PODCAST','Hội thoại tiếng Hàn cho người mới','Luyện nghe câu chào hỏi và tự giới thiệu.','Nghe','https://talktomeinkorean.com/',JSON_OBJECT('channel','Talk To Me In Korean','platform','Website','videoId',''),UTC_TIMESTAMP(),1,'PUBLISHED')
-ON DUPLICATE KEY UPDATE status='PUBLISHED',title=VALUES(title),description=VALUES(description);
+ON DUPLICATE KEY UPDATE
+ status='PUBLISHED',title=VALUES(title),description=VALUES(description),
+ category=VALUES(category),source_url=VALUES(source_url),details_json=VALUES(details_json),
+ published_at=VALUES(published_at),display_order=VALUES(display_order);
 
 INSERT INTO blog_articles
  (slug,title,category,preview,cover_json,sections_json,published_at,status)
 VALUES
  ('bat-dau-hoc-hangul','Bắt đầu học Hangul trong 7 ngày','Hangul','Lộ trình ngắn giúp người mới làm quen với nguyên âm, phụ âm và cách ghép âm tiết.',JSON_ARRAY('한','가'),JSON_ARRAY(JSON_OBJECT('title','Ngày 1: Nguyên âm','text','Học ㅏ, ㅓ, ㅗ, ㅜ và đọc thành tiếng.'),JSON_OBJECT('title','Ngày 2: Phụ âm','text','Luyện ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ, ㅅ, ㅈ.'),JSON_OBJECT('title','Ngày 3: Ghép âm tiết','text','Ghép phụ âm đầu, nguyên âm và phụ âm cuối thành một khối âm tiết.')),UTC_TIMESTAMP(),'PUBLISHED')
-ON DUPLICATE KEY UPDATE status='PUBLISHED',title=VALUES(title),preview=VALUES(preview),sections_json=VALUES(sections_json);
+ ON DUPLICATE KEY UPDATE status='PUBLISHED',title=VALUES(title),preview=VALUES(preview),sections_json=VALUES(sections_json);
 
 INSERT INTO tutor_profiles
  (code,display_name,initials,credential,locations_json,subjects_json,class_title,class_description,class_format,display_order,status)

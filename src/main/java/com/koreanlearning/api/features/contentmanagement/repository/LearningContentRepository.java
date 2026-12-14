@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.*;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -46,6 +47,7 @@ public class LearningContentRepository {
                     data.put("level","TOPIK_II".equals(row.get("exam_group"))?"TOPIK II":"TOPIK I");
                     Number seconds=(Number)row.get("duration_seconds");
                     data.put("duration",seconds==null?1:seconds.intValue()/60);
+                    data.set("questions", json.valueToTree(topikQuestions(((Number) row.get("id")).longValue())));
                 }
             }
             if(status.equals("PUBLISHED"))entry.set("published",data);
@@ -56,6 +58,41 @@ public class LearningContentRepository {
     }
     private JsonNode read(Object value){return value==null?json.createObjectNode():json.readTree(value.toString());}
     private JsonNode readArray(Object value){return value==null?json.createArrayNode():json.readTree(value.toString());}
+
+    private List<ObjectNode> topikQuestions(long lessonId) {
+        List<ObjectNode> result = new ArrayList<>();
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+            SELECT q.id,q.section_code,q.prompt,q.korean_text,q.display_order
+            FROM questions q
+            WHERE q.lesson_id=? AND q.status='PUBLISHED'
+              AND q.revision=(SELECT MAX(x.revision) FROM questions x WHERE x.code=q.code AND x.status='PUBLISHED')
+            ORDER BY q.display_order,q.id
+            """, lessonId);
+        for (Map<String, Object> row : rows) {
+            long questionId = ((Number) row.get("id")).longValue();
+            boolean listening = "LISTENING".equals(row.get("section_code"));
+            ObjectNode question = json.createObjectNode()
+                    .put("section", listening ? "Nghe" : "Đọc")
+                    .put("prompt", Objects.toString(row.get("prompt"), ""));
+            question.put(listening ? "audio" : "korean", Objects.toString(row.get("korean_text"), ""));
+            ArrayNode options = json.createArrayNode();
+            int correct = -1;
+            List<Map<String, Object>> choices = jdbc.queryForList("""
+                SELECT option_text,is_correct FROM question_options
+                WHERE question_id=? ORDER BY display_order,id
+                """, questionId);
+            for (int index = 0; index < choices.size(); index++) {
+                Map<String, Object> choice = choices.get(index);
+                options.add(Objects.toString(choice.get("option_text"), ""));
+                Object value = choice.get("is_correct");
+                if (value instanceof Boolean && (Boolean) value || value instanceof Number && ((Number) value).intValue() != 0) correct = index;
+            }
+            question.set("options", options);
+            question.put("correct", correct);
+            result.add(question);
+        }
+        return result;
+    }
 
     @Transactional
     public boolean replace(String kind,long expectedRevision,String records) {

@@ -43,7 +43,6 @@ public class RecognitionRepository {
             """);
         var valid = new ArrayList<JsonNode>();
         for (JsonNode q : questions) {
-            if ("LISTENING".equals(q.path("mode").asString()) && !usableAudio(q.path("audioUrl").asString(""))) continue;
             var options = queries.query("SELECT JSON_OBJECT('id',CAST(id AS CHAR),'text',option_text,'correct',is_correct) FROM question_options WHERE question_id=? ORDER BY display_order", q.path("id").asString());
             if (options.size() < 2 || options.stream().filter(o -> o.path("correct").asInt() == 1).count() != 1) continue;
             var choices = json.createArrayNode();
