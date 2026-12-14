@@ -13,6 +13,7 @@ final class LearningContentValidation {
         require(data != null && data.isObject() && data.toString().length() <= 250_000, "Invalid content");
         switch (kind) {
             case "hangul" -> validateHangul(data);
+            case "recognition" -> validateRecognition(data);
             case "shadowing" -> validateVideo(data);
             case "topik" -> validateTopik(data);
             default -> throw new ResponseStatusException(BAD_REQUEST, "Invalid catalog");
@@ -48,6 +49,21 @@ final class LearningContentValidation {
                     "Invalid romanization");
             previous = start;
         }
+    }
+
+    private static void validateRecognition(JsonNode data) {
+        text(data, "title", 140);
+        String mode = text(data, "mode", 10);
+        require(mode.equals("MEANING") || mode.equals("LISTENING"), "Invalid recognition mode");
+        text(data, "prompt", 120);
+        text(data, "explanation", 400);
+        JsonNode options = array(data, "options", 2, 6);
+        var distinct = new HashSet<String>();
+        for (JsonNode option : options) {
+            require(option.isString() && !option.asString().isBlank() && option.asString().length() <= 120
+                    && distinct.add(option.asString().strip()), "Invalid or repeated option");
+        }
+        number(data, "correct", 0, options.size() - 1);
     }
 
     private static void validateTopik(JsonNode data) {

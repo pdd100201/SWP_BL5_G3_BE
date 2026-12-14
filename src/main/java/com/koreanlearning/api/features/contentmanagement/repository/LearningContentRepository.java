@@ -17,6 +17,7 @@ public class LearningContentRepository {
     public LearningContentRepository(JdbcTemplate jdbc, ObjectMapper json) { this.jdbc=jdbc; this.json=json; }
 
     public StoredCatalog load(String kind) {
+        if (kind.equals("recognition")) return loadRecognition();
         List<Map<String,Object>> rows = kind.equals("hangul")
             ? jdbc.queryForList("SELECT i.*,w.strokes_json FROM learning_items i LEFT JOIN writing_templates w ON w.item_id=i.id WHERE i.item_type='HANGUL' ORDER BY i.code,i.revision")
             : jdbc.queryForList("SELECT * FROM lessons WHERE lesson_type=? ORDER BY code,revision", kind.equals("topik")?"TOPIK":"SHADOWING");
@@ -55,6 +56,43 @@ public class LearningContentRepository {
         }
         String records=json.writeValueAsString(entries.values());
         return new StoredCatalog(historyVersion,records);
+    }
+
+    private StoredCatalog loadRecognition() {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+            SELECT q.* FROM questions q
+            WHERE q.section_code='GENERAL'
+              AND q.question_type IN ('MEANING_CHOICE','LISTENING_CHOICE')
+            ORDER BY q.code,q.revision
+            """);
+        Map<String, ObjectNode> entries = new TreeMap<>();
+        long historyVersion = 0;
+        for (var row : rows) {
+            String code = Objects.toString(row.get("code"), "");
+            String status = Objects.toString(row.get("status"), "");
+            historyVersion += ((Number) row.get("revision")).longValue();
+            if (status.equals("HIDDEN")) { historyVersion++; continue; }
+            ObjectNode data = json.createObjectNode()
+                    .put("title", code)
+                    .put("mode", "LISTENING_CHOICE".equals(row.get("question_type")) ? "LISTENING" : "MEANING")
+                    .put("prompt", Objects.toString(row.get("prompt"), ""))
+                    .put("explanation", Objects.toString(row.get("explanation"), ""));
+            ArrayNode options = json.createArrayNode();
+            int correct = -1;
+            List<Map<String, Object>> choices = jdbc.queryForList(
+                    "SELECT option_text,is_correct FROM question_options WHERE question_id=? ORDER BY display_order,id",
+                    ((Number) row.get("id")).longValue());
+            for (int index = 0; index < choices.size(); index++) {
+                var choice = choices.get(index);
+                options.add(Objects.toString(choice.get("option_text"), ""));
+                Object value = choice.get("is_correct");
+                if (value instanceof Boolean && (Boolean) value || value instanceof Number && ((Number) value).intValue() != 0) correct = index;
+            }
+            data.set("options", options).put("correct", correct);
+            ObjectNode entry = entries.computeIfAbsent(code, key -> json.createObjectNode().put("id", key));
+            if (status.equals("PUBLISHED")) entry.set("published", data); else entry.set("draft", data);
+        }
+        return new StoredCatalog(historyVersion, json.writeValueAsString(entries.values()));
     }
     private JsonNode read(Object value){return value==null?json.createObjectNode():json.readTree(value.toString());}
     private JsonNode readArray(Object value){return value==null?json.createArrayNode():json.readTree(value.toString());}
@@ -96,6 +134,11 @@ public class LearningContentRepository {
 
     @Transactional
     public boolean replace(String kind,long expectedRevision,String records) {
+        if (kind.equals("recognition")) {
+            StoredCatalog current = load(kind);
+            if (current.revision() != expectedRevision) return false;
+            return replaceRecognition(expectedRevision, records, current);
+        }
         String collection="managed-"+kind;
         jdbc.update("""
             INSERT INTO learning_collections(code,module_code,title,status) VALUES(?,?,?,'PUBLISHED')
@@ -126,6 +169,44 @@ public class LearningContentRepository {
             }
         }
         return true;
+    }
+
+    @Transactional
+    private boolean replaceRecognition(long expectedRevision, String records, StoredCatalog current) {
+        Map<String, JsonNode> before = new HashMap<>();
+        for (JsonNode n : json.readTree(current.records())) before.put(n.path("id").asString(), n);
+        for (JsonNode entry : json.readTree(records)) {
+            String code = entry.path("id").asString();
+            for (String state : List.of("published", "draft")) {
+                JsonNode oldData = stateData(before.get(code), state);
+                JsonNode newData = stateData(entry, state);
+                if (Objects.equals(oldData, newData)) continue;
+                hideRecognitionState(code, state);
+                if (newData != null) saveRecognition(code, newData, state.equals("published") ? "PUBLISHED" : "DRAFT");
+            }
+        }
+        return true;
+    }
+
+    private void hideRecognitionState(String code, String state) {
+        String statuses = state.equals("published") ? "('PUBLISHED')" : "('DRAFT','PENDING_REVIEW','CHANGES_REQUESTED')";
+        jdbc.update("UPDATE questions SET status='HIDDEN' WHERE code=? AND section_code='GENERAL' AND status IN " + statuses, code);
+    }
+
+    private void saveRecognition(String code, JsonNode data, String status) {
+        Integer revision = jdbc.queryForObject("SELECT COALESCE(MAX(revision),0)+1 FROM questions WHERE code=?", Integer.class, code);
+        String mode = data.path("mode").asText();
+        jdbc.update("""
+            INSERT INTO questions(code,revision,question_type,section_code,prompt,explanation,display_order,status)
+            VALUES(?,?,?,?,?,?,?,?)
+            """, code, revision, mode.equals("LISTENING") ? "LISTENING_CHOICE" : "MEANING_CHOICE", "GENERAL",
+            data.path("prompt").asText(), data.path("explanation").asText(), revision, status);
+        Long questionId = jdbc.queryForObject("SELECT id FROM questions WHERE code=? AND revision=?", Long.class, code, revision);
+        int index = 0;
+        for (JsonNode option : data.path("options")) {
+            jdbc.update("INSERT INTO question_options(question_id,option_text,display_order,is_correct) VALUES(?,?,?,?)",
+                    questionId, option.asText(), index, index++ == data.path("correct").asInt());
+        }
     }
 
     private JsonNode stateData(JsonNode entry,String state) {

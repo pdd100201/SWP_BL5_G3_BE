@@ -26,7 +26,7 @@ public class CatalogManagementServiceImpl implements CatalogManagementService {
     }
 
     public List<Summary> overview() {
-        List<Summary> base = List.of("hangul", "shadowing", "topik").stream().map(kind -> {
+        List<Summary> base = List.of("hangul", "recognition", "shadowing", "topik").stream().map(kind -> {
             Snapshot snapshot = catalog.read(kind);
             return new Summary(kind, snapshot.version(), snapshot.records().size(),
                     snapshot.records().stream().filter(entry -> entry.draft() != null).count(),

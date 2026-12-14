@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.security.core.Authentication;
 
 public interface ModuleGrantService {
-    java.util.Set<String> CATALOG_MODULES = java.util.Set.of("hangul", "shadowing", "topik");
+    java.util.Set<String> CATALOG_MODULES = java.util.Set.of("hangul", "recognition", "shadowing", "topik");
     List<String> modulesFor(Authentication manager);
 
     ModuleGrants current();
