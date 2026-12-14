@@ -15,9 +15,10 @@ spring:
 
 dami:
   auth:
-    google-client-id: ${GOOGLE_CLIENT_ID:}
+    google-client-id: ${853513825612-fgort0vdt92tnov3cu4ffmralupmku2a.apps.googleusercontent.com}
 
 springdoc:
   swagger-ui:
     url: /docs/openapi.json
     disable-swagger-default-url: true
+

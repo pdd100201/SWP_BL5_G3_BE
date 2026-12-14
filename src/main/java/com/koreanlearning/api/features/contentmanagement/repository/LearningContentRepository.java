@@ -156,16 +156,11 @@ public class LearningContentRepository {
         }
     }
     private void copyLessonItems(long sourceLesson,long targetLesson) {
-        for (Map<String,Object> source : jdbc.queryForList("SELECT * FROM lesson_items WHERE lesson_id=?",sourceLesson)) {
-            // Preserve link metadata as well as ordering; omit only a generated surrogate ID.
-            Map<String,Object> link = new LinkedHashMap<>(source);
-            link.keySet().removeIf(column -> column.equalsIgnoreCase("id"));
-            link.put("lesson_id",targetLesson);
-            String columns = String.join(",",link.keySet().stream()
-                    .map(column -> "`"+column.replace("`","``")+"`").toList());
-            String parameters = String.join(",",Collections.nCopies(link.size(),"?"));
-            jdbc.update("INSERT INTO lesson_items ("+columns+") VALUES ("+parameters+")",link.values().toArray());
-        }
+        // Preserve link metadata as well as ordering.
+        jdbc.update("""
+            INSERT INTO lesson_items(lesson_id,item_id,display_order,`required`)
+            SELECT ?,item_id,display_order,`required` FROM lesson_items WHERE lesson_id=?
+            """,targetLesson,sourceLesson);
     }
     public record StoredCatalog(long revision,String records){}
 }

@@ -29,8 +29,8 @@ public class RecognitionRepository {
               'explanation',COALESCE(q.explanation,''))
             FROM questions q WHERE q.status='PUBLISHED'
               AND q.section_code='GENERAL'
-              AND (q.item_id IS NULL OR EXISTS (
-                SELECT 1 FROM learning_items i WHERE i.id=q.item_id AND i.item_type='HANGUL' AND i.status='PUBLISHED'
+              AND (q.target_item_id IS NULL OR EXISTS (
+                SELECT 1 FROM learning_items i WHERE i.id=q.target_item_id AND i.item_type='HANGUL' AND i.status='PUBLISHED'
                   AND i.revision=(SELECT MAX(x.revision) FROM learning_items x WHERE x.code=i.code AND x.status='PUBLISHED')))
               AND (q.lesson_id IS NULL OR EXISTS (
                 SELECT 1 FROM lessons l JOIN learning_collections c ON c.id=l.collection_id

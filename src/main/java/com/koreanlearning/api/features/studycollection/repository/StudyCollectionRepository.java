@@ -23,16 +23,14 @@ public class StudyCollectionRepository {
         """;
     private static final String TOTAL_ITEMS = """
         CASE WHEN l.lesson_type='TOPIK' THEN
-          (SELECT COUNT(*) FROM questions q WHERE q.lesson_id=l.id AND q.status='PUBLISHED')
+          (SELECT COUNT(*) FROM questions q WHERE q.lesson_id=l.id AND q.status='PUBLISHED'
+            AND q.revision=(SELECT MAX(x.revision) FROM questions x
+              WHERE x.code=q.code AND x.lesson_id=q.lesson_id AND x.status='PUBLISHED'))
         ELSE (SELECT COUNT(*)
         """ + CURRENT_ITEMS + ") END";
     private static final String MASTERED_ITEMS = "CASE WHEN l.lesson_type='TOPIK' THEN 0 ELSE (SELECT COUNT(*) " + CURRENT_ITEMS + """
-          AND EXISTS(SELECT 1 FROM item_progress ip JOIN learning_items learned ON learned.id=ip.item_id
-            WHERE ip.user_id=? AND ip.learning_status='MASTERED'
-              AND learned.code=i.code AND learned.item_type=i.item_type
-              AND NOT EXISTS(SELECT 1 FROM item_progress newer JOIN learning_items next_item ON next_item.id=newer.item_id
-                WHERE newer.user_id=ip.user_id AND next_item.code=learned.code
-                  AND next_item.item_type=learned.item_type AND next_item.revision>learned.revision))) END
+          AND EXISTS(SELECT 1 FROM item_progress ip
+            WHERE ip.user_id=? AND ip.item_id=i.id AND ip.learning_status='MASTERED')) END
         """;
     private static final String VISIBLE_COLLECTION = """
         (c.module_code NOT IN ('hangul','shadowing','topik') OR c.code<>CONCAT('managed-',c.module_code)

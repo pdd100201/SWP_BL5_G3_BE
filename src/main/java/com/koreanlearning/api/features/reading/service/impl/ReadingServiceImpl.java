@@ -41,7 +41,7 @@ public class ReadingServiceImpl implements ReadingService {
     public JsonNode check(String code, ReadingSubmissionRequest request) {
         JsonNode passage = repository.get(code);
         if (passage.path("revision").asInt() != request.revision()
-                || (request.contentVersion() != null && !contentVersion(passage).equals(request.contentVersion()))) {
+                || !contentVersion(passage).equals(request.contentVersion())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Reading changed. Reload before answering.");
         }
         JsonNode questions = passage.path("questions");
