@@ -15,7 +15,7 @@ spring:
 
 dami:
   auth:
-    google-client-id: ${853513825612-fgort0vdt92tnov3cu4ffmralupmku2a.apps.googleusercontent.com}
+    google-client-id: ${GOOGLE_CLIENT_ID:}
 
 springdoc:
   swagger-ui:
