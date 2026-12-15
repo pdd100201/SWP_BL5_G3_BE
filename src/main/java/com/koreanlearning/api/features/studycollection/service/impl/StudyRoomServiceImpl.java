@@ -26,6 +26,7 @@ public class StudyRoomServiceImpl implements StudyRoomService, StudyCollectionAc
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid study section");
         }
         return ApiData.page(json, progress(user).stream()
+                .filter(row -> row.path("lessonCount").asInt() > 0)
                 .filter(row -> section.isEmpty() || section.equals(row.path("section").asString())).toList(), page, size);
     }
 

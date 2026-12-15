@@ -93,7 +93,9 @@ public class StudyCollectionRepository {
                 """ + TOTAL_ITEMS + " total_items," + MASTERED_ITEMS + """
                 mastered_items,
                 (COALESCE(p.status='COMPLETED',FALSE) OR EXISTS(SELECT 1 FROM learning_attempts a
-                  WHERE a.user_id=? AND a.lesson_id=l.id AND a.status='COMPLETED')) completed,
+                  WHERE a.user_id=? AND a.status='COMPLETED' AND (a.lesson_id=l.id
+                    OR (l.lesson_type='TOPIK' AND a.attempt_type='TOPIK'
+                      AND JSON_UNQUOTE(JSON_EXTRACT(a.content_snapshot_json,'$.lessonCode'))=l.code)))) completed,
                 (COALESCE(p.status='IN_PROGRESS',FALSE) OR EXISTS(SELECT 1 FROM learning_attempts a
                   WHERE a.user_id=? AND a.lesson_id=l.id AND a.status='IN_PROGRESS')) started
               FROM lessons l JOIN learning_collections c ON c.id=l.collection_id

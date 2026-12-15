@@ -150,8 +150,10 @@ public class LearningContentRepository {
         if(current.revision()!=expectedRevision)return false;
         Map<String,JsonNode> before=new HashMap<>();
         for(JsonNode n:json.readTree(current.records()))before.put(n.path("id").asString(),n);
+        Set<String> presentCodes = new HashSet<>();
         for(JsonNode entry:json.readTree(records)){
             String code=entry.path("id").asString();
+            presentCodes.add(code);
             if(entry.equals(before.get(code)))continue;
             requireMatchingType(kind, code);
             Map<String,Object> lessonMetadata = kind.equals("hangul") ? null : jdbc.queryForList("""
@@ -169,6 +171,11 @@ public class LearningContentRepository {
                 }
             }
         }
+        for (String code : before.keySet()) {
+            if (presentCodes.contains(code)) continue;
+            hideState(kind, code, "published");
+            hideState(kind, code, "draft");
+        }
         return true;
     }
 
@@ -176,8 +183,10 @@ public class LearningContentRepository {
     private boolean replaceRecognition(long expectedRevision, String records, StoredCatalog current) {
         Map<String, JsonNode> before = new HashMap<>();
         for (JsonNode n : json.readTree(current.records())) before.put(n.path("id").asString(), n);
+        Set<String> presentCodes = new HashSet<>();
         for (JsonNode entry : json.readTree(records)) {
             String code = entry.path("id").asString();
+            presentCodes.add(code);
             for (String state : List.of("published", "draft")) {
                 JsonNode oldData = stateData(before.get(code), state);
                 JsonNode newData = stateData(entry, state);
@@ -185,6 +194,11 @@ public class LearningContentRepository {
                 hideRecognitionState(code, state);
                 if (newData != null) saveRecognition(code, newData, state.equals("published") ? "PUBLISHED" : "DRAFT");
             }
+        }
+        for (String code : before.keySet()) {
+            if (presentCodes.contains(code)) continue;
+            hideRecognitionState(code, "published");
+            hideRecognitionState(code, "draft");
         }
         return true;
     }

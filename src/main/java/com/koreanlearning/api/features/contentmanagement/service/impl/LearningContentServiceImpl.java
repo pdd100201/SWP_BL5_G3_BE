@@ -95,22 +95,33 @@ public class LearningContentServiceImpl implements LearningContentService {
                 yield new Entry(id, mutation.data(), current == null ? null : current.published());
             }
             case "publish" -> {
-                if (current == null || current.draft() == null) throw conflict();
-                LearningContentValidation.validate(kind, current.draft());
+                var source = current == null ? mutation.data() : current.draft() != null ? current.draft() : mutation.data();
+                if (source == null) throw conflict();
+                LearningContentValidation.validate(kind, source);
                 if ("hangul".equals(kind) && records.stream().anyMatch(entry -> !entry.id().equals(id)
-                        && entry.published() != null && entry.published().path("text").equals(current.draft().path("text")))) {
+                        && entry.published() != null && entry.published().path("text").equals(source.path("text")))) {
                     throw new ResponseStatusException(CONFLICT, "Hangul letter already published");
                 }
-                yield new Entry(id, null, current.draft());
+                yield new Entry(id, null, source);
             }
             case "archive" -> {
                 if (current == null || current.published() == null) throw conflict();
                 yield new Entry(id, current.draft() != null ? current.draft() : current.published(), null);
             }
+            case "delete" -> {
+                if (current == null) throw conflict();
+                records.remove(current);
+                yield null;
+            }
             default -> throw new ResponseStatusException(BAD_REQUEST, "Unknown action");
         };
-        if (current == null) records.add(next);
-        else records.set(records.indexOf(current), next);
+        if (next == null) {
+            records.remove(current);
+        } else if (current == null) {
+            records.add(next);
+        } else {
+            records.set(records.indexOf(current), next);
+        }
         try {
             if (!repository.replace(kind, snapshot.version(), json.writeValueAsString(records))) throw conflict();
         } catch (DuplicateKeyException duplicate) {
