@@ -13,6 +13,7 @@ import tools.jackson.databind.node.ObjectNode;
 @Service
 public class CollectibleService implements CollectibleAccess {
     private static final Set<String> METRICS = Set.of("xp", "streakDays", "bestStreakDays", "learnedCharacters", "activeDays");
+    private static final Set<String> TASK_METRICS = Set.of("writing", "reading", "shadowing", "topik", "grammar", "recognition", "pronunciation");
     private final CollectibleRepository repository;
     private final AchievementSummaryAccess summaries;
     private final ObjectMapper json;
@@ -27,10 +28,11 @@ public class CollectibleService implements CollectibleAccess {
             JsonNode unlocked = original.path("unlocked");
             item.put("unlocked", unlocked.isBoolean() ? unlocked.asBoolean() : unlocked.isIntegralNumber() && unlocked.asInt() == 1);
             String metric = item.path("metric").asString();
-            boolean available = METRICS.contains(metric) && item.path("target").isIntegralNumber() && item.path("target").asLong() > 0;
+            boolean available = (METRICS.contains(metric) || TASK_METRICS.contains(metric))
+                    && item.path("target").isIntegralNumber() && item.path("target").asLong() > 0;
             item.put("progressAvailable", available);
             if (available) {
-                long current = summary.path(metric).asLong();
+                long current = TASK_METRICS.contains(metric) ? item.path("current").asLong() : summary.path(metric).asLong();
                 item.put("current", current);
                 item.put("progressPercent", (int) Math.min(100, 100.0 * current / item.path("target").asLong()));
             } else {

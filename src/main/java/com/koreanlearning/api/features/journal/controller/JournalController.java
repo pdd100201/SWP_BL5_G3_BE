@@ -10,7 +10,7 @@ import tools.jackson.databind.JsonNode;
 public class JournalController {
  private final JournalService service;
  public JournalController(JournalService service){this.service=service;}
- @GetMapping("/entries") public JsonNode entries(Authentication a,@RequestParam(defaultValue="")String q,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.entries(owner(a),q,page,size);}
+ @GetMapping("/entries") public JsonNode entries(Authentication a,@RequestParam(defaultValue="")String q,@RequestParam(defaultValue="")String month,@RequestParam(defaultValue="")String mood,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.entries(owner(a),q,month,mood,page,size);}
  @PostMapping("/entries") @ResponseStatus(org.springframework.http.HttpStatus.CREATED) public JsonNode create(Authentication a,@RequestBody JsonNode body){return service.save(owner(a),UUID.randomUUID().toString(),body,true);}
  @GetMapping("/entries/{entryId}") public JsonNode get(Authentication a,@PathVariable String entryId){return service.get(owner(a),entryId);}
  @PutMapping("/entries/{entryId}") public JsonNode update(Authentication a,@PathVariable String entryId,@RequestBody JsonNode body){return service.save(owner(a),entryId,body,false);}

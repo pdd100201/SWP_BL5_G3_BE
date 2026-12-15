@@ -5,6 +5,7 @@ import com.koreanlearning.api.features.journal.repository.JournalRepository;
 import com.koreanlearning.api.shared.api.ApiData;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
@@ -19,13 +20,17 @@ public class JournalServiceImpl implements JournalService {
     private final ObjectMapper json;
     public JournalServiceImpl(JournalRepository repository, ObjectMapper json) { this.repository = repository; this.json = json; }
 
-    public ObjectNode entries(String user, String query, int page, int size) {
-        if (query.length() > 200 || page < 0 || size < 1 || size > 100) {
+    public ObjectNode entries(String user, String query, String month, String mood, int page, int size) {
+        if (query.length() > 200 || page < 0 || size < 1 || size > 100
+                || !month.isEmpty() && !month.matches("[0-9]{4}-(0[1-9]|1[0-2])")
+                || !Set.of("", "calm", "happy", "determined", "peaceful", "sad").contains(mood)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid search or pagination");
         }
-        var rows = repository.search(user, query.strip(), page, size);
-        ObjectNode result = json.createObjectNode().put("page", page).put("size", size).put("hasNext", rows.size() > size);
-        result.set("items", json.valueToTree(rows.stream().limit(size).toList()));
+        var rows = repository.search(user, query.strip(), month, mood, page, size);
+        long total = repository.count(user, query.strip(), month, mood);
+        ObjectNode result = json.createObjectNode().put("page", page).put("size", size).put("total", total)
+                .put("hasNext", (long) (page + 1) * size < total);
+        result.set("items", json.valueToTree(rows));
         return result;
     }
 
@@ -37,14 +42,27 @@ public class JournalServiceImpl implements JournalService {
         String title = ApiData.text(input, "title", 150).strip();
         String content = ApiData.text(input, "content", 10000);
         String date = ApiData.text(input, "date", 10);
+        String mood = optional(input, "mood", 20);
+        if (!Set.of("", "calm", "happy", "determined", "peaceful", "sad").contains(mood))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid mood");
+        String koreanText = optional(input, "koreanText", 1000);
         try {
             LocalDate parsed = LocalDate.parse(date);
             if (!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") || parsed.getYear() < 1000) throw new DateTimeException("Unsupported date");
         } catch (DateTimeException error) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid date");
         }
-        ObjectNode data = json.createObjectNode().put("title", title).put("content", content).put("date", date);
+        ObjectNode data = json.createObjectNode().put("title", title).put("content", content)
+                .put("mood", mood).put("koreanText", koreanText).put("date", date);
         return repository.save(user, "journal", id, data, create);
+    }
+
+    private String optional(JsonNode input, String field, int max) {
+        JsonNode value = input.path(field);
+        if (value.isMissingNode() || value.isNull()) return "";
+        if (!value.isString() || value.asString().length() > max)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid " + field);
+        return value.asString().strip();
     }
 
     @Transactional

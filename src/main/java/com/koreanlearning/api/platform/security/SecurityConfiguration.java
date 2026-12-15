@@ -95,7 +95,7 @@ public class SecurityConfiguration {
     @Order(5)
     SecurityFilterChain contentManagementSecurity(HttpSecurity http) throws Exception {
         return http.addFilterAfter(accountSessions, SecurityContextHolderFilter.class)
-                .securityMatcher("/api/v1/management/catalogs", "/api/v1/management/catalogs/**")
+                .securityMatcher("/api/v1/management/catalogs", "/api/v1/management/catalogs/**", "/api/v1/management/rewards", "/api/v1/management/rewards/**")
                 .authorizeHttpRequests(requests -> requests.anyRequest().hasAnyRole("MANAGER", "ADMIN"))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint((request,response,error) -> securityError(response,HttpStatus.UNAUTHORIZED))
                         .accessDeniedHandler((request,response,error) -> securityError(response,HttpStatus.FORBIDDEN)))
