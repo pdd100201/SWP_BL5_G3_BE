@@ -3,6 +3,7 @@ package com.koreanlearning.api.features.achievement.service.impl;
 import com.koreanlearning.api.features.account.api.AccountAccess;
 import com.koreanlearning.api.features.achievement.api.AchievementSummaryAccess;
 import com.koreanlearning.api.features.achievement.repository.AchievementRepository;
+import com.koreanlearning.api.features.learningprogress.service.XpPolicy;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Set;
@@ -38,8 +39,11 @@ public class AchievementSummaryServiceImpl implements AchievementSummaryAccess {
         LocalDate cursor = days.contains(today) ? today : today.minusDays(1);
         int streak = 0;
         while (days.contains(cursor)) { streak++; cursor = cursor.minusDays(1); }
+        long xp = repository.xp(userId);
+        int level = XpPolicy.level(xp);
         return json.createObjectNode().put("streakDays", streak).put("bestStreakDays", best)
-                .put("xp", repository.xp(userId)).put("learnedCharacters", repository.learnedCharacters(userId))
+                .put("xp", xp).put("level", level).put("levelTitle", XpPolicy.title(level))
+                .put("learnedCharacters", repository.learnedCharacters(userId))
                 .put("activeDays", days.size()).put("timeZone", zone);
     }
 }

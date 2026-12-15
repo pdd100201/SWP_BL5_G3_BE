@@ -40,6 +40,11 @@ public class ShadowingController {
                 .body(shadowing.script(code));
     }
 
+    @PostMapping("/{code}/completion")
+    public JsonNode complete(Authentication user, @PathVariable String code, @RequestBody JsonNode body) {
+        return shadowing.complete(com.koreanlearning.api.shared.api.ApiData.owner(user), code, body);
+    }
+
     @GetMapping("/management")
     public Snapshot management(Authentication user) {
         access.requireRead(user, "shadowing");

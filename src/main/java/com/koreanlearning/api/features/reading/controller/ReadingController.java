@@ -21,6 +21,6 @@ public class ReadingController {
     public JsonNode get(Authentication user, @PathVariable String code) { owner(user); return service.get(code); }
     @PostMapping("/{code}/submission")
     public JsonNode check(Authentication user, @PathVariable String code, @Valid @RequestBody ReadingSubmissionRequest request) {
-        owner(user); return service.check(code, request);
+        return service.check(owner(user), code, request);
     }
 }

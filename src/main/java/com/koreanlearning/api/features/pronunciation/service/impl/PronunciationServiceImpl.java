@@ -89,7 +89,8 @@ public class PronunciationServiceImpl implements PronunciationService {
         session.put("status", "COMPLETED");
         attempts.save(user, "pronunciation-session", id, session);
         attempts.completeLesson(user, "pronunciation-session", id);
-        attempts.activity(user, "pronunciation", id, expected.size());
+        attempts.activity(user, "pronunciation", id, 20);
+        session.put("xp", 20);
         return session;
     }
 }

@@ -6,5 +6,5 @@ import tools.jackson.databind.JsonNode;
 public interface ReadingService {
     JsonNode list(int page, int size);
     JsonNode get(String code);
-    JsonNode check(String code, ReadingSubmissionRequest request);
+    JsonNode check(String user, String code, ReadingSubmissionRequest request);
 }

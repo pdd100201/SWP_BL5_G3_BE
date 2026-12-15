@@ -1,0 +1,258 @@
+{
+  "library": [
+    {
+      "path": "/hangul",
+      "category": "Nền tảng",
+      "title": "Bảng chữ cái Hangul",
+      "description": "Tra cứu nguyên âm, phụ âm và cách viết từng chữ cái tiếng Hàn."
+    },
+    {
+      "path": "/grammar",
+      "category": "Ngữ pháp",
+      "title": "Ngữ pháp tiếng Hàn",
+      "description": "Xem cấu trúc, cách dùng và ví dụ cho các mẫu câu tiếng Hàn."
+    },
+    {
+      "path": "/learn/reading",
+      "category": "Đọc hiểu",
+      "title": "Một ngày ở thư viện",
+      "description": "Đọc đoạn văn ngắn và học mẫu câu qua ngữ cảnh."
+    },
+    {
+      "path": "/learn/topik",
+      "category": "Luyện thi",
+      "title": "Đề thi thử TOPIK",
+      "description": "Khám phá các bộ đề theo cấp độ TOPIK I và TOPIK II."
+    },
+    {
+      "path": "/pronunciation",
+      "category": "Phát âm",
+      "title": "Luyện phát âm tiếng Hàn",
+      "description": "Luyện cách đọc âm tiếng Hàn với các ví dụ có sẵn."
+    },
+    {
+      "path": "/learn/shadowing",
+      "category": "Nghe nói",
+      "title": "Shadowing · Chào hỏi lần đầu",
+      "description": "Nghe từng câu, đọc phụ đề và nhắc lại theo mẫu."
+    },
+    {
+      "path": "/practise",
+      "category": "Luyện viết",
+      "title": "Luyện viết chữ Hangul",
+      "description": "Chọn chữ cái và thực hành viết theo mẫu."
+    },
+    {
+      "path": "/recognize",
+      "category": "Nhận diện",
+      "title": "Nhận diện chữ Hangul",
+      "description": "Nhìn chữ để chọn nghĩa hoặc nghe âm để chọn chữ tương ứng."
+    }
+  ],
+  "podcasts": [
+    {
+      "channel": "Talk To Me In Korean",
+      "title": "Luyện nghe cùng Iyagi",
+      "description": "Giới thiệu loạt hội thoại luyện nghe tiếng Hàn về những chủ đề đời thường.",
+      "videoId": "uNHfC7pbcbU",
+      "platform": "YouTube",
+      "url": "https://www.youtube.com/watch?v=uNHfC7pbcbU"
+    },
+    {
+      "channel": "Korean with Miss Vicky",
+      "title": "Podcast tập 4 · Giáo viên ở Hàn Quốc",
+      "description": "Luyện nghe qua một tập podcast về nghề giáo viên ở Hàn Quốc.",
+      "videoId": "wfZb84g6Fzw",
+      "platform": "YouTube",
+      "url": "https://www.youtube.com/watch?v=wfZb84g6Fzw"
+    },
+    {
+      "channel": "GO! Billy Korean",
+      "title": "Học bảng chữ cái Hangul",
+      "description": "Bài học tổng hợp về cách đọc và ghép các chữ cái tiếng Hàn.",
+      "videoId": "s5aobqyEaMQ",
+      "platform": "YouTube",
+      "url": "https://www.youtube.com/watch?v=s5aobqyEaMQ"
+    },
+    {
+      "channel": "KoreanClass101",
+      "title": "Luyện nghe cho người mới bắt đầu",
+      "description": "Thực hành nghe hiểu tiếng Hàn qua các tình huống cơ bản.",
+      "videoId": "MKuFdRTkwqo",
+      "platform": "YouTube",
+      "url": "https://www.youtube.com/watch?v=MKuFdRTkwqo"
+    },
+    {
+      "channel": "SpongeMind",
+      "title": "SpongeMind Podcast",
+      "description": "Podcast song ngữ Hàn–Anh về cách học ngoại ngữ và trải nghiệm của người học.",
+      "platform": "Apple Podcasts",
+      "url": "https://podcasts.apple.com/us/podcast/spongemind-podcast/id1054603657"
+    }
+  ],
+  "books": [
+    {
+      "title": "Tiếng Hàn Tổng Hợp Dành Cho Người Việt Nam · Sơ Cấp 1",
+      "publisher": "MCBooks",
+      "seller": "FAHASA",
+      "url": "https://www.fahasa.com/tieng-han-tong-hop-danh-cho-nguoi-viet-nam-so-cap-1-tai-ban-2025.html"
+    },
+    {
+      "title": "Tiếng Hàn Tổng Hợp Dành Cho Người Việt Nam · Bộ sách bài tập",
+      "publisher": "MCBooks",
+      "seller": "FAHASA",
+      "url": "https://www.fahasa.com/combo-sach-tieng-han-tong-hop-danh-cho-nguoi-viet-nam-sach-bai-tap-bo-6-cuon.html"
+    },
+    {
+      "title": "Easy Korean Reading for Beginners",
+      "publisher": "Talk To Me In Korean",
+      "seller": "TTMIK Books",
+      "url": "https://store.talktomeinkorean.com/products/easy-korean-reading-for-beginners"
+    },
+    {
+      "title": "My First 500 Korean Words · Book 1 + Book 2",
+      "publisher": "Talk To Me In Korean",
+      "seller": "TTMIK Books",
+      "url": "https://store.talktomeinkorean.com/products/my-first-500-korean-words-book-1-book-2"
+    },
+    {
+      "title": "Beginner Textbooks · Levels 1–3",
+      "publisher": "Talk To Me In Korean",
+      "seller": "TTMIK Books",
+      "url": "https://store.talktomeinkorean.com/products/beginner-textbooks-levels-1-3"
+    },
+    {
+      "title": "50-day Study Package for Beginners",
+      "publisher": "Talk To Me In Korean",
+      "seller": "TTMIK Books",
+      "url": "https://store.talktomeinkorean.com/products/50-day-study-package-for-beginners-1"
+    }
+  ],
+  "blog": [
+    {
+      "slug": "lam-quen-voi-hangul",
+      "title": "Làm quen với Hangul qua các khối âm tiết",
+      "category": "Hangul",
+      "preview": "Nhìn cách phụ âm và nguyên âm ghép lại để đọc những âm tiết tiếng Hàn đầu tiên.",
+      "cover": [
+        "ㄱ",
+        "ㅏ",
+        "가"
+      ],
+      "sections": [
+        {
+          "title": "Nhìn từng khối, tách từng chữ",
+          "text": "Trong tiếng Hàn, một âm tiết thường được viết thành một khối. Khối có phụ âm đầu, nguyên âm và đôi khi có phụ âm cuối. Hãy thử tách 가 thành ㄱ và ㅏ, rồi đọc cả khối một lần."
+        },
+        {
+          "title": "Quan sát vị trí của nguyên âm",
+          "text": "Với ㅏ, nguyên âm đứng bên phải phụ âm đầu, như 가. Với ㅗ, nguyên âm nằm bên dưới phụ âm đầu, như 고. Khi có phụ âm cuối, nó nằm ở đáy khối, như ㄴ trong 간."
+        },
+        {
+          "title": "Tập viết trước khi tăng tốc",
+          "text": "Viết 가, 고 và 간 mỗi chữ một dòng. Sau đó che mẫu, viết lại và kiểm tra xem các thành phần có nằm đúng vị trí không. Khi đã quen, thử nhận diện những khối âm tiết này trong một từ dài hơn."
+        }
+      ],
+      "activity": {
+        "path": "/practise",
+        "label": "Luyện viết Hangul"
+      }
+    },
+    {
+      "slug": "luyen-nghe-va-nhac-lai",
+      "title": "Luyện nói theo video với một câu ngắn",
+      "category": "Nghe nói",
+      "preview": "Chọn một câu vừa sức, nghe nhịp nói rồi tập nhắc lại theo giọng mẫu.",
+      "cover": [
+        "듣기",
+        "말하기"
+      ],
+      "sections": [
+        {
+          "title": "Chọn một câu bạn hiểu",
+          "text": "Bắt đầu với một câu ngắn như 안녕하세요. Nghe hết câu một lần và dùng bản dịch để kiểm tra ý nghĩa. Khi đã hiểu, tập trung vào cách người nói nối các âm và ngắt nhịp."
+        },
+        {
+          "title": "Nhắc lại khi video đang phát",
+          "text": "Phát lại đúng mốc của câu. Ở lượt đầu, có thể dừng video rồi nhắc lại. Ở lượt sau, thử nói khi video còn chạy, đi chậm hơn giọng mẫu một chút nếu cần."
+        },
+        {
+          "title": "Chọn một điểm để sửa",
+          "text": "Nghe lại và để ý một chỗ bạn hay ngắt hoặc bỏ sót âm. Tập lại đoạn đó vài lần trước khi chuyển câu. Buổi sau, thử nhắc lại câu cũ mà không nhìn phiên âm."
+        }
+      ],
+      "activity": {
+        "path": "/learn/shadowing/practice",
+        "label": "Mở bài Shadowing"
+      }
+    }
+  ],
+  "tutors": [
+    {
+      "id": "minh-anh",
+      "name": "Minh Anh",
+      "initials": "MA",
+      "credential": "TOPIK 5",
+      "locations": [
+        "Online",
+        "Hà Nội"
+      ],
+      "subjects": [
+        "Hangul",
+        "Phát âm"
+      ],
+      "lesson": "Hangul từ đầu",
+      "description": "Nhận diện chữ cái, luyện viết theo nét và đọc âm tiết qua từ ngắn.",
+      "format": "Kèm 1:1 · 45 phút"
+    },
+    {
+      "id": "bao-ngoc",
+      "name": "Bảo Ngọc",
+      "initials": "BN",
+      "credential": "TOPIK 6",
+      "locations": [
+        "Online",
+        "TP.HCM"
+      ],
+      "subjects": [
+        "TOPIK I",
+        "TOPIK II"
+      ],
+      "lesson": "Luyện đề TOPIK",
+      "description": "Thực hành theo từng dạng bài, chữa câu sai và rà lại từ vựng sau mỗi buổi.",
+      "format": "Nhóm nhỏ · 60 phút"
+    },
+    {
+      "id": "quang-huy",
+      "name": "Quang Huy",
+      "initials": "QH",
+      "credential": "TOPIK 5",
+      "locations": [
+        "Đà Nẵng"
+      ],
+      "subjects": [
+        "Giao tiếp",
+        "Phát âm"
+      ],
+      "lesson": "Giao tiếp tiếng Hàn hằng ngày",
+      "description": "Luyện chào hỏi, gọi món và hỏi đường qua các đoạn hội thoại ngắn.",
+      "format": "Kèm 1:1 · 45 phút"
+    },
+    {
+      "id": "thao-linh",
+      "name": "Thảo Linh",
+      "initials": "TL",
+      "credential": "TOPIK 6",
+      "locations": [
+        "Online"
+      ],
+      "subjects": [
+        "Giao tiếp",
+        "TOPIK I"
+      ],
+      "lesson": "Tiếng Hàn sơ cấp theo chủ đề",
+      "description": "Ôn cấu trúc câu cơ bản và áp dụng vào các tình huống giới thiệu, mua sắm và đi lại.",
+      "format": "Nhóm nhỏ · 60 phút"
+    }
+  ]
+}

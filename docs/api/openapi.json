@@ -801,6 +801,26 @@
         }
       }
     },
+    "/api/v1/progress/me/writing": {
+      "post": {
+        "operationId": "completeHangulWriting",
+        "tags": ["Learning Progress"],
+        "summary": "Complete a Hangul writing attempt",
+        "description": "Records a validated writing result and awards XP when accuracy reaches 80 percent.",
+        "x-implementation-status": "implemented",
+        "x-access": "LEARNER",
+        "security": [{"sessionCookie": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HangulWritingCompletion"}}}
+        },
+        "responses": {
+          "200": {"description": "Writing result recorded"},
+          "400": {"description": "Invalid writing result"},
+          "401": {"description": "Authentication required"}
+        }
+      }
+    },
     "/api/v1/progress/me/summary": {
       "get": {
         "operationId": "getMyDatabaseProgressSummary",
@@ -5153,6 +5173,24 @@
         }
       }
     },
+    "/api/v1/achievements/me/daily-quest": {
+      "get": {
+        "operationId": "getDailyQuest",
+        "tags": ["Achievements"],
+        "x-implementation-status": "implemented",
+        "security": [{"sessionCookie": []}],
+        "responses": {"200": {"description": "Daily quest progress"}, "401": {"description": "Authentication required"}}
+      }
+    },
+    "/api/v1/achievements/me/daily-quest/claim": {
+      "post": {
+        "operationId": "claimDailyQuest",
+        "tags": ["Achievements"],
+        "x-implementation-status": "implemented",
+        "security": [{"sessionCookie": []}],
+        "responses": {"200": {"description": "Daily quest XP awarded"}, "409": {"description": "Quest is incomplete"}}
+      }
+    },
     "/api/v1/achievements/me/summary": {
       "get": {
         "operationId": "getMyAchievementSummary",
@@ -8953,6 +8991,17 @@
           "hasNext": {
             "type": "boolean"
           }
+        }
+      },
+      "HangulWritingCompletion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["letter", "totalStrokes", "correctStrokes", "errors"],
+        "properties": {
+          "letter": {"type": "string", "minLength": 1, "maxLength": 20},
+          "totalStrokes": {"type": "integer", "minimum": 1},
+          "correctStrokes": {"type": "integer", "minimum": 0},
+          "errors": {"type": "integer", "minimum": 0}
         }
       },
       "StudyLessonPage": {

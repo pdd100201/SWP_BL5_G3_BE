@@ -10,6 +10,7 @@ import tools.jackson.databind.*;
 import tools.jackson.databind.node.ObjectNode;
 import com.koreanlearning.api.features.account.api.AccountAccess;
 import com.koreanlearning.api.platform.persistence.JsonJdbc;
+import com.koreanlearning.api.features.learningprogress.service.XpPolicy;
 
 @Repository
 public class LearningAttemptRepository {
@@ -25,6 +26,11 @@ public class LearningAttemptRepository {
             case "recognition" -> "RECOGNITION";
             case "pronunciation-session" -> "PRONUNCIATION";
             case "topik" -> "TOPIK";
+            case "reading" -> "READING";
+            case "writing" -> "WRITING";
+            case "grammar" -> "GRAMMAR";
+            case "shadowing" -> "SHADOWING";
+            case "daily-quest" -> "DAILY_QUEST";
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported attempt");
         };
     }
@@ -42,7 +48,7 @@ public class LearningAttemptRepository {
     public JsonNode save(String owner, String type, String code, JsonNode data) {
         long uid = accounts.userId(owner);
         switch (type) {
-            case "recognition", "pronunciation-session", "topik" -> {
+            case "recognition", "pronunciation-session", "topik", "reading", "writing", "grammar", "shadowing", "daily-quest" -> {
                 String snapshot = json.writeValueAsString(data);
                 String result = data.has("result") ? json.writeValueAsString(data.path("result")) : null;
                 String status = data.path("status").asString();
@@ -69,10 +75,35 @@ public class LearningAttemptRepository {
     }
     public void activity(String owner, String type, String id, int xp) {
         String zone = accounts.timeZone(owner);
+        long userId = accounts.userId(owner);
+        LocalDate activityDate = LocalDate.now(ZoneId.of(zone));
+        if ("topik".equals(type) && xp > 0) {
+            Integer awardedToday = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM learning_events
+                WHERE user_id=? AND event_type='topik' AND activity_date=? AND xp>0
+                """, Integer.class, userId, activityDate);
+            if (awardedToday != null && awardedToday >= 2) xp = 0;
+        }
+        if ("recognition".equals(type) && xp > 0) {
+            Integer repeatedToday = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM learning_events
+                WHERE user_id=? AND event_type='recognition' AND activity_date=? AND xp>0
+                """, Integer.class, userId, activityDate);
+            if (repeatedToday != null && repeatedToday > 0) xp = (int) Math.round(xp * .3);
+        }
+        if (xp > 0) {
+            var qualifiedDays = new java.util.HashSet<>(jdbc.query("""
+                SELECT activity_date FROM learning_events
+                WHERE user_id=? AND activity_date<? GROUP BY activity_date HAVING SUM(xp)>=20
+                """, (row, index) -> row.getDate(1).toLocalDate(), userId, activityDate));
+            int streak = 0;
+            for (LocalDate cursor = activityDate.minusDays(1); qualifiedDays.contains(cursor); cursor = cursor.minusDays(1)) streak++;
+            xp = (int) Math.round(xp * XpPolicy.streakMultiplier(streak));
+        }
         jdbc.update("""
             INSERT IGNORE INTO learning_events(user_id,attempt_id,event_type,xp,activity_date,timezone_snapshot)
             VALUES(?,?,?,?,?,?)
-            """, accounts.userId(owner), id, type, xp, LocalDate.now(ZoneId.of(zone)).toString(), zone);
+            """, userId, id, type, xp, activityDate.toString(), zone);
     }
 
     public void completeLesson(String owner, String type, String id) {

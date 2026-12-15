@@ -11,4 +11,6 @@ public class AchievementsController{
  @GetMapping("/summary") public JsonNode summary(Authentication a){return service.summary(owner(a));}
  @GetMapping("/journey") public JsonNode journey(Authentication a,@RequestParam(required=false)Integer level,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.journey(owner(a),level,page,size);}
  @GetMapping("/badges") public JsonNode badges(Authentication a,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.badges(owner(a),page,size);}
+ @GetMapping("/daily-quest") public JsonNode dailyQuest(Authentication a){return service.dailyQuest(owner(a));}
+ @PostMapping("/daily-quest/claim") public JsonNode claimDailyQuest(Authentication a){return service.claimDailyQuest(owner(a));}
 }

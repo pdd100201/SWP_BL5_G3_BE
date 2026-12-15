@@ -2,6 +2,7 @@ package com.koreanlearning.api.features.topik.service.impl;
 
 import com.koreanlearning.api.features.contentmanagement.service.LearningContentService;
 import com.koreanlearning.api.features.learningprogress.api.LearningAttemptAccess;
+import com.koreanlearning.api.features.learningprogress.service.XpPolicy;
 import com.koreanlearning.api.features.topik.dto.TopikAttemptRequest.*;
 import com.koreanlearning.api.features.topik.service.TopikAttemptService;
 import java.time.Instant;
@@ -147,7 +148,10 @@ public class TopikAttemptServiceImpl implements TopikAttemptService {
         session.put("status", "COMPLETED").put("timedOut", timedOut).put("completedAt", Instant.now().toString());
         session.set("result", result);
         attempts.save(owner, "topik", session.path("id").asString(), session);
-        attempts.activity(owner, "topik", session.path("id").asString(), correctCount);
+        int accuracy = index == 0 ? 0 : Math.round(correctCount * 100f / index);
+        int xp = accuracy >= 80 ? XpPolicy.calculate(100, accuracy, 0, 1) : 0;
+        attempts.activity(owner, "topik", session.path("id").asString(), xp);
+        result.put("xp", xp);
         return result;
     }
 

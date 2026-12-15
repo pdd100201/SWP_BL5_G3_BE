@@ -19,4 +19,8 @@ public class LearningProgressController {
                             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return service.lessons(owner(user), collection, status, page, size);
     }
+    @PostMapping("/writing")
+    public JsonNode completeWriting(Authentication user, @RequestBody JsonNode body) {
+        return service.completeWriting(owner(user), body);
+    }
 }

@@ -2,6 +2,7 @@ package com.koreanlearning.api.features.reading.service.impl;
 
 import com.koreanlearning.api.features.reading.dto.ReadingSubmissionRequest;
 import com.koreanlearning.api.features.reading.repository.ReadingRepository;
+import com.koreanlearning.api.features.learningprogress.api.LearningAttemptAccess;
 import com.koreanlearning.api.features.reading.service.ReadingService;
 import com.koreanlearning.api.shared.api.ApiData;
 import java.nio.charset.StandardCharsets;
@@ -9,6 +10,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.TreeMap;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +25,10 @@ import tools.jackson.databind.node.ObjectNode;
 public class ReadingServiceImpl implements ReadingService {
     private final ReadingRepository repository;
     private final ObjectMapper json;
-    public ReadingServiceImpl(ReadingRepository repository, ObjectMapper json) { this.repository = repository; this.json = json; }
+    private final LearningAttemptAccess attempts;
+    public ReadingServiceImpl(ReadingRepository repository, ObjectMapper json, LearningAttemptAccess attempts) {
+        this.repository = repository; this.json = json; this.attempts = attempts;
+    }
     public JsonNode list(int page, int size) { return ApiData.page(json, repository.list(), page, size); }
 
     public JsonNode get(String code) {
@@ -38,7 +44,7 @@ public class ReadingServiceImpl implements ReadingService {
         return passage;
     }
 
-    public JsonNode check(String code, ReadingSubmissionRequest request) {
+    public JsonNode check(String user, String code, ReadingSubmissionRequest request) {
         JsonNode passage = repository.get(code);
         if (passage.path("revision").asInt() != request.revision()
                 || !contentVersion(passage).equals(request.contentVersion())) {
@@ -66,6 +72,14 @@ public class ReadingServiceImpl implements ReadingService {
         }
         ObjectNode result = json.createObjectNode().put("code", code).put("correct", correct).put("total", questions.size());
         result.set("feedback", feedback);
+        result.put("xp", 25);
+        String attemptId = UUID.nameUUIDFromBytes((user + "|reading|" + code + "|" + request.contentVersion())
+                .getBytes(StandardCharsets.UTF_8)).toString();
+        ObjectNode attempt = json.createObjectNode().put("status", "COMPLETED").put("mode", "SELF_PRACTICE")
+                .put("contentCode", code).put("contentVersion", request.contentVersion());
+        attempt.set("result", result);
+        attempts.save(user, "reading", attemptId, attempt);
+        attempts.activity(user, "reading", attemptId, 25);
         return result;
     }
 

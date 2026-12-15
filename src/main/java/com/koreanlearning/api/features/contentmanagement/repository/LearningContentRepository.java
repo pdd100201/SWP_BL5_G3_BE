@@ -19,8 +19,8 @@ public class LearningContentRepository {
     public StoredCatalog load(String kind) {
         if (kind.equals("recognition")) return loadRecognition();
         List<Map<String,Object>> rows = kind.equals("hangul")
-            ? jdbc.queryForList("SELECT i.*,w.strokes_json FROM learning_items i LEFT JOIN writing_templates w ON w.item_id=i.id WHERE i.item_type='HANGUL' ORDER BY i.code,i.revision")
-            : jdbc.queryForList("SELECT * FROM lessons WHERE lesson_type=? ORDER BY code,revision", kind.equals("topik")?"TOPIK":"SHADOWING");
+                ? jdbc.queryForList("SELECT i.*,w.strokes_json FROM learning_items i LEFT JOIN writing_templates w ON w.item_id=i.id WHERE i.item_type='HANGUL' ORDER BY i.code,i.revision")
+                : jdbc.queryForList("SELECT * FROM lessons WHERE lesson_type=? ORDER BY code,revision", kind.equals("topik")?"TOPIK":"SHADOWING");
         Map<String,ObjectNode> entries = new TreeMap<>();
         long historyVersion = 0;
         for (var row: rows) {
@@ -35,8 +35,8 @@ public class LearningContentRepository {
             ObjectNode data;
             if (kind.equals("hangul")) {
                 data=json.createObjectNode().put("text",(String)row.get("korean_text"))
-                    .put("meaning",Objects.toString(row.get("meaning_vi"),""))
-                    .put("note",Objects.toString(row.get("explanation"),""));
+                        .put("meaning",Objects.toString(row.get("meaning_vi"),""))
+                        .put("note",Objects.toString(row.get("explanation"),""));
                 JsonNode extra=read(row.get("examples_json"));
                 data.put("word",extra.path("word").asString(""));
                 data.put("sound",extra.path("sound").asString(data.path("text").asString()));
@@ -201,7 +201,7 @@ public class LearningContentRepository {
             INSERT INTO questions(code,revision,question_type,section_code,prompt,explanation,display_order,status)
             VALUES(?,?,?,?,?,?,?,?)
             """, code, revision, mode.equals("LISTENING") ? "LISTENING_CHOICE" : "MEANING_CHOICE", "GENERAL",
-            data.path("prompt").asText(), data.path("explanation").asText(), revision, status);
+                data.path("prompt").asText(), data.path("explanation").asText(), revision, status);
         Long questionId = jdbc.queryForObject("SELECT id FROM questions WHERE code=? AND revision=?", Long.class, code, revision);
         int index = 0;
         for (JsonNode option : data.path("options")) {
@@ -216,8 +216,8 @@ public class LearningContentRepository {
 
     private void requireMatchingType(String kind,String code) {
         Integer conflicts=kind.equals("hangul")
-            ? jdbc.queryForObject("SELECT COUNT(*) FROM learning_items WHERE code=? AND item_type<>'HANGUL'",Integer.class,code)
-            : jdbc.queryForObject("SELECT COUNT(*) FROM lessons WHERE code=? AND lesson_type<>?",Integer.class,code,kind.equals("topik")?"TOPIK":"SHADOWING");
+                ? jdbc.queryForObject("SELECT COUNT(*) FROM learning_items WHERE code=? AND item_type<>'HANGUL'",Integer.class,code)
+                : jdbc.queryForObject("SELECT COUNT(*) FROM lessons WHERE code=? AND lesson_type<>?",Integer.class,code,kind.equals("topik")?"TOPIK":"SHADOWING");
         if(conflicts!=null&&conflicts>0)throw new ResponseStatusException(HttpStatus.CONFLICT,"Code belongs to another content type");
     }
 
@@ -240,7 +240,7 @@ public class LearningContentRepository {
             INSERT INTO learning_items(code,revision,item_type,korean_text,meaning_vi,explanation,examples_json,status)
             VALUES(?,?,'HANGUL',?,?,?,?,?)
             """,code,revision,data.path("text").asString(),data.path("meaning").asString(),data.path("note").asString(),
-            json.writeValueAsString(json.createObjectNode().put("word",data.path("word").asString()).put("sound",data.path("sound").asString())),status);
+                json.writeValueAsString(json.createObjectNode().put("word",data.path("word").asString()).put("sound",data.path("sound").asString())),status);
         Long id=jdbc.queryForObject("SELECT id FROM learning_items WHERE code=? AND revision=?",Long.class,code,revision);
         jdbc.update("INSERT INTO writing_templates(item_id,strokes_json) VALUES(?,?)",id,json.writeValueAsString(data.path("paths")));
     }
@@ -251,10 +251,10 @@ public class LearningContentRepository {
               display_order,prerequisite_lesson_id)
             VALUES(?,?,?,?,?,?,?,?,?,?,?)
             """,code,revision,metadata==null?collectionId:metadata.get("collection_id"),
-            kind.equals("topik")?"TOPIK":"SHADOWING",data.path("title").asString(),
-            json.writeValueAsString(data),kind.equals("topik")?(data.path("level").asString().equals("TOPIK II")?"TOPIK_II":"TOPIK_I"):null,
-            kind.equals("topik")?data.path("duration").asInt()*60:null,status,
-            metadata==null?0:metadata.get("display_order"),metadata==null?null:metadata.get("prerequisite_lesson_id"));
+                kind.equals("topik")?"TOPIK":"SHADOWING",data.path("title").asString(),
+                json.writeValueAsString(data),kind.equals("topik")?(data.path("level").asString().equals("TOPIK II")?"TOPIK_II":"TOPIK_I"):null,
+                kind.equals("topik")?data.path("duration").asInt()*60:null,status,
+                metadata==null?0:metadata.get("display_order"),metadata==null?null:metadata.get("prerequisite_lesson_id"));
         Long lesson=jdbc.queryForObject("SELECT id FROM lessons WHERE code=? AND revision=?",Long.class,code,revision);
         if(metadata!=null)copyLessonItems(((Number)metadata.get("id")).longValue(),lesson);
         if(kind.equals("topik")){
@@ -265,12 +265,12 @@ public class LearningContentRepository {
                     INSERT INTO questions(code,lesson_id,question_type,section_code,prompt,korean_text,explanation,display_order,status)
                     VALUES(?,?,?,?,?,?,?,?,?)
                     """,qcode,lesson,q.path("section").asString().equals("Nghe")?"LISTENING_CHOICE":"READING_CHOICE",
-                    q.path("section").asString().equals("Nghe")?"LISTENING":"READING",q.path("prompt").asString(),
-                    q.path("korean").asString(q.path("audio").asString("")),"",order,status);
+                        q.path("section").asString().equals("Nghe")?"LISTENING":"READING",q.path("prompt").asString(),
+                        q.path("korean").asString(q.path("audio").asString("")),"",order,status);
                 Long qid=jdbc.queryForObject("SELECT id FROM questions WHERE code=?",Long.class,qcode);
                 int option=0;for(JsonNode choice:q.path("options"))jdbc.update(
-                    "INSERT INTO question_options(question_id,option_text,display_order,is_correct) VALUES(?,?,?,?)",
-                    qid,choice.asString(),option,option++==q.path("correct").asInt());
+                        "INSERT INTO question_options(question_id,option_text,display_order,is_correct) VALUES(?,?,?,?)",
+                        qid,choice.asString(),option,option++==q.path("correct").asInt());
             }
         }
     }

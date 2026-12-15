@@ -3,10 +3,19 @@ package com.koreanlearning.api.features.contentmanagement.service.impl;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 
 import java.util.HashSet;
+import java.util.Map;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 
 final class LearningContentValidation {
+    private static final Map<String, Integer> CANONICAL_STROKE_COUNTS = Map.ofEntries(
+            Map.entry("ㅏ", 2), Map.entry("ㅓ", 2), Map.entry("ㅗ", 2), Map.entry("ㅜ", 2),
+            Map.entry("ㅑ", 3), Map.entry("ㅕ", 3), Map.entry("ㅛ", 3), Map.entry("ㅠ", 3),
+            Map.entry("ㅡ", 1), Map.entry("ㅣ", 1), Map.entry("ㄱ", 1), Map.entry("ㄴ", 1),
+            Map.entry("ㄷ", 2), Map.entry("ㄹ", 3), Map.entry("ㅁ", 3), Map.entry("ㅂ", 4),
+            Map.entry("ㅅ", 2), Map.entry("ㅇ", 1), Map.entry("ㅈ", 3), Map.entry("ㅊ", 4),
+            Map.entry("ㅋ", 2), Map.entry("ㅌ", 3), Map.entry("ㅍ", 4), Map.entry("ㅎ", 3));
+
     private LearningContentValidation() {}
 
     static void validate(String kind, JsonNode data) {
@@ -27,7 +36,11 @@ final class LearningContentValidation {
         }
         text(data, "meaning", 140);
         text(data, "note", 400);
-        for (JsonNode stroke : array(data, "paths", 1, 64)) {
+        JsonNode paths = array(data, "paths", 1, 64);
+        Integer expected = CANONICAL_STROKE_COUNTS.get(data.path("text").asString());
+        require(expected == null || paths.size() == expected,
+                "Stroke count does not match Hangul letter");
+        for (JsonNode stroke : paths) {
             require(stroke.isString() && stroke.asString().length() <= 4000
                     && stroke.asString().matches("[Mm]\\s*-?\\d[MmZzLlHhVvCcSsQqTtAaEe0-9. ,+-]*"), "Invalid stroke path");
         }

@@ -4,11 +4,19 @@ import com.koreanlearning.api.features.achievement.service.AchievementsService;
 import com.koreanlearning.api.features.achievement.api.AchievementSummaryAccess;
 import com.koreanlearning.api.features.collectible.api.CollectibleAccess;
 import com.koreanlearning.api.features.studycollection.api.StudyCollectionAccess;
+import com.koreanlearning.api.features.account.api.AccountAccess;
+import com.koreanlearning.api.features.learningprogress.api.LearningAttemptAccess;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import com.koreanlearning.api.features.achievement.repository.AchievementRepository;
 import com.koreanlearning.api.shared.api.ApiData;
 import java.util.ArrayList;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -19,10 +27,15 @@ public class AchievementsServiceImpl implements AchievementsService {
     private final CollectibleAccess collectibles;
     private final StudyCollectionAccess collections;
     private final ObjectMapper json;
+    private final AccountAccess accounts;
+    private final AchievementRepository repository;
+    private final LearningAttemptAccess attempts;
 
     public AchievementsServiceImpl(AchievementSummaryAccess summary, CollectibleAccess collectibles,
-                                   StudyCollectionAccess collections, ObjectMapper json) {
+                                   StudyCollectionAccess collections, ObjectMapper json, AccountAccess accounts,
+                                   AchievementRepository repository, LearningAttemptAccess attempts) {
         this.summary = summary; this.collectibles = collectibles; this.collections = collections; this.json = json;
+        this.accounts = accounts; this.repository = repository; this.attempts = attempts;
     }
 
     public JsonNode summary(String user) { return summary.summary(user); }
@@ -44,5 +57,34 @@ public class AchievementsServiceImpl implements AchievementsService {
 
     public JsonNode badges(String user, int page, int size) {
         return collectibles.collectibles(user, "achievement-badge", page, size);
+    }
+
+    public JsonNode dailyQuest(String user) {
+        LocalDate day = LocalDate.now(ZoneId.of(accounts.timeZone(user)));
+        ObjectNode result = json.createObjectNode().put("date", day.toString()).put("rewardXp", 30);
+        var goals = result.putArray("goals");
+        addGoal(goals, "writing", "Luyện viết một chữ Hangul", repository.hasActivity(accounts.userId(user), day, "writing"));
+        addGoal(goals, "recognition", "Hoàn thành một lượt nhận diện", repository.hasActivity(accounts.userId(user), day, "recognition"));
+        addGoal(goals, "reading", "Hoàn thành một bài đọc", repository.hasActivity(accounts.userId(user), day, "reading"));
+        boolean complete = goals.valueStream().allMatch(item -> item.path("completed").asBoolean());
+        result.put("completed", complete).put("claimed", repository.hasActivity(accounts.userId(user), day, "daily-quest"));
+        return result;
+    }
+
+    @Transactional
+    public JsonNode claimDailyQuest(String user) {
+        JsonNode quest = dailyQuest(user);
+        if (!quest.path("completed").asBoolean()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Daily quest is not complete");
+        if (quest.path("claimed").asBoolean()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Daily quest already claimed");
+        LocalDate day = LocalDate.parse(quest.path("date").asText());
+        String id = UUID.nameUUIDFromBytes((user + "|daily-quest|" + day).getBytes(StandardCharsets.UTF_8)).toString();
+        ObjectNode attempt = json.createObjectNode().put("status", "COMPLETED").put("mode", "DAILY_QUEST").put("date", day.toString());
+        attempts.save(user, "daily-quest", id, attempt);
+        attempts.activity(user, "daily-quest", id, 30);
+        return json.createObjectNode().put("claimed", true).put("xp", 30).put("date", day.toString());
+    }
+
+    private void addGoal(tools.jackson.databind.node.ArrayNode goals, String code, String title, boolean completed) {
+        goals.addObject().put("code", code).put("title", title).put("completed", completed);
     }
 }

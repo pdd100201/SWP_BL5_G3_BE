@@ -8,7 +8,7 @@ public class AchievementRepository {
  private final JdbcTemplate jdbc;
  public AchievementRepository(JdbcTemplate jdbc) { this.jdbc=jdbc; }
  public List<LocalDate> activityDays(long userId, ZoneId zone) {
-  return jdbc.query("SELECT DISTINCT activity_date FROM learning_events WHERE user_id=? AND activity_date<=? ORDER BY activity_date",
+  return jdbc.query("SELECT activity_date FROM learning_events WHERE user_id=? AND activity_date<=? GROUP BY activity_date HAVING SUM(xp)>=20 ORDER BY activity_date",
     (r,n)->r.getDate(1).toLocalDate(),userId,LocalDate.now(zone));
  }
  public Long xp(long userId) { return jdbc.queryForObject("SELECT COALESCE(SUM(xp),0) FROM learning_events WHERE user_id=?",Long.class,userId); }
@@ -19,5 +19,9 @@ public class AchievementRepository {
       AND NOT EXISTS(SELECT 1 FROM item_progress newer JOIN learning_items next_item ON next_item.id=newer.item_id
         WHERE newer.user_id=p.user_id AND next_item.code=i.code AND next_item.revision>i.revision)
     """,Long.class,userId);
+ }
+ public boolean hasActivity(long userId, LocalDate day, String type) {
+  Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM learning_events WHERE user_id=? AND activity_date=? AND event_type=? AND xp>0", Integer.class, userId, day, type);
+  return count != null && count > 0;
  }
 }
