@@ -11,4 +11,5 @@ public interface CatalogManagementService {
     Detail revise(String kind, String id, SaveDraft request);
     Detail publish(String kind, String id, Version request);
     Detail unpublish(String kind, String id, Version request);
+    Detail delete(String kind, String id, Version request);
 }

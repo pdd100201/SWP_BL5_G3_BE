@@ -108,6 +108,18 @@ public class CatalogManagementServiceImpl implements CatalogManagementService {
         return transition(kind, id, request, "archive");
     }
 
+    @Transactional
+    public Detail delete(String kind, String id, Version request) {
+        if (!EXTENDED.contains(kind)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Delete is not supported for this catalog");
+        extended.lock(kind);
+        var state = extended.load(kind);
+        if (state.version() != request.version()) conflict();
+        if (state.items().stream().noneMatch(item -> item.id().equals(id))) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Managed content not found");
+        extended.delete(kind, id);
+        extended.advance(kind);
+        return new Detail(kind, state.version() + 1, null);
+    }
+
     private Page extendedList(String kind, String status, String query, int page, int size) {
         var state = extended.load(kind);
         String term = query.strip().toLowerCase(Locale.ROOT);
@@ -130,7 +142,14 @@ public class CatalogManagementServiceImpl implements CatalogManagementService {
         Item item = state.items().stream().filter(value -> value.id().equals(id)).findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Managed content not found"));
         if (publish && item.draft() == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "Draft is required before publication");
         if (!publish && item.published() == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Published content not found");
-        if (publish) { extended.publish(kind, id, item.draft()); extended.clearDraft(kind, id); } else extended.hide(kind, id);
+        if (publish) {
+            extended.publish(kind, id, item.draft());
+            extended.clearDraft(kind, id);
+        } else {
+            // Keep the unpublished content as a draft so it remains manageable and can be republished.
+            extended.stage(kind, id, item.published());
+            extended.hide(kind, id);
+        }
         extended.advance(kind);
         return extendedDetail(kind, id);
     }

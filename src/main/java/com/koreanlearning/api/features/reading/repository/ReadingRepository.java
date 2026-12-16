@@ -18,7 +18,7 @@ public class ReadingRepository {
     public List<JsonNode> list() {
         return queries.query("""
             SELECT JSON_OBJECT('id',CAST(l.id AS CHAR),'code',l.code,'revision',l.revision,'title',l.title,
-              'description',COALESCE(l.description,''),'level',c.topik_band)
+              'description',COALESCE(l.description,''),'level',COALESCE(CAST(l.content_json->>'$.level' AS UNSIGNED),c.topik_band))
             FROM lessons l JOIN learning_collections c ON c.id=l.collection_id
             WHERE l.lesson_type='READING' AND l.status='PUBLISHED' AND c.status='PUBLISHED'
               AND l.revision=(SELECT MAX(x.revision) FROM lessons x WHERE x.code=l.code AND x.status='PUBLISHED')

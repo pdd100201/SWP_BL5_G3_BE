@@ -53,7 +53,7 @@ public class StudyCollectionRepository {
                     WHEN 'topik' THEN 'TOPIK' WHEN 'reading' THEN 'READING' ELSE 'TEXTBOOK' END,
                   'level',topik_band,'order',display_order)
                 FROM learning_collections c WHERE status='PUBLISHED' AND
-                """ + VISIBLE_COLLECTION + (type.equals("pronunciation-stage") ? " AND module_code='pronunciation'" : "")
+                """ + VISIBLE_COLLECTION + (type.equals("pronunciation-stage") ? " AND module_code='pronunciation' AND EXISTS (SELECT 1 FROM lessons l WHERE l.collection_id=c.id AND l.lesson_type='PRONUNCIATION' AND l.status='PUBLISHED')" : "")
                   + " ORDER BY display_order,id");
             case "pronunciation-lesson", "study-lesson" -> lessons(type);
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown collection type");

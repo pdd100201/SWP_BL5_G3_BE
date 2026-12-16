@@ -14,8 +14,8 @@ public class ReadingController {
     private final ReadingService service;
     public ReadingController(ReadingService service) { this.service = service; }
     @GetMapping
-    public JsonNode list(Authentication user, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        owner(user); return service.list(page, size);
+    public JsonNode list(Authentication user, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size, @RequestParam(required = false) Integer level) {
+        owner(user); return service.list(page, size, level);
     }
     @GetMapping("/{code}")
     public JsonNode get(Authentication user, @PathVariable String code) { owner(user); return service.get(code); }

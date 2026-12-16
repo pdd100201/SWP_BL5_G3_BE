@@ -19,12 +19,14 @@ final class ExtendedContentValidation {
         switch (kind) {
             case "grammar", "sounds" -> {
                 fields(data, kind.equals("grammar") ? new String[]{"level", "category", "hangul", "pattern", "explanation", "romanization", "audioUrl", "examples"}
-                        : new String[]{"level", "category", "hangul", "pattern", "explanation", "romanization", "audioUrl", "guidance"});
-                number(data, "level", 1, 6);
-                text(data, "category", 80, false);
+                        : new String[]{"hangul", "group", "romanization", "audioUrl", "guidance"});
+                if (kind.equals("grammar")) number(data, "level", 1, 6);
+                text(data, kind.equals("grammar") ? "category" : "group", 80, kind.equals("sounds"));
                 text(data, "hangul", 500, true);
-                text(data, "pattern", 500, false);
-                text(data, "explanation", 20_000, false);
+                if (kind.equals("grammar")) {
+                    text(data, "pattern", 500, false);
+                    text(data, "explanation", 20_000, false);
+                }
                 text(data, "romanization", 255, false);
                 url(data, "audioUrl", true);
                 if (kind.equals("grammar")) {
@@ -36,8 +38,10 @@ final class ExtendedContentValidation {
                 }
             }
             case "pronunciation" -> {
-                fields(data, "title", "collectionCode", "soundCodes");
+                fields(data, "title", "collectionCode", "collectionTitle", "soundCodes", "displayOrder", "description");
                 text(data, "title", 200, true);
+                text(data, "description", 20_000, false);
+                number(data, "displayOrder", 1, 999);
                 CatalogQuery.code(text(data, "collectionCode", 80, true));
                 var codes = new HashSet<String>();
                 for (JsonNode code : array(data, "soundCodes", 1, 200)) {
@@ -46,12 +50,25 @@ final class ExtendedContentValidation {
                 }
             }
             case "reading" -> {
-                fields(data, "title", "collectionCode", "collectionTitle", "korean", "translation", "questions");
+                fields(data, "title", "collectionCode", "collectionTitle", "korean", "translation", "questions", "grammarCode", "grammarCodes", "grammarItems", "grammarNote", "level");
+                number(data, "level", 1, 6);
                 text(data, "title", 200, true);
                 CatalogQuery.code(text(data, "collectionCode", 80, true));
                 text(data, "collectionTitle", 200, true);
                 text(data, "korean", 50_000, true);
                 text(data, "translation", 50_000, false);
+                String grammarCode = text(data, "grammarCode", 80, false);
+                if (!grammarCode.isBlank()) CatalogQuery.code(grammarCode);
+                if (data.has("grammarCodes")) for (JsonNode code : array(data, "grammarCodes", 0, 20)) {
+                    require(code.isTextual(), "Invalid grammar code");
+                    CatalogQuery.code(code.asString());
+                }
+                if (data.has("grammarItems")) for (JsonNode item : array(data, "grammarItems", 0, 20)) {
+                    fields(item, "code", "note");
+                    CatalogQuery.code(text(item, "code", 80, true));
+                    text(item, "note", 4_000, false);
+                }
+                text(data, "grammarNote", 4_000, false);
                 for (JsonNode question : array(data, "questions", 1, 100)) {
                     fields(question, "prompt", "options", "correct", "explanation");
                     text(question, "prompt", 4000, true);

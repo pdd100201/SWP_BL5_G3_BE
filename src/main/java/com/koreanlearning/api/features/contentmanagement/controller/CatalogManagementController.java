@@ -35,4 +35,7 @@ public class CatalogManagementController {
 
     @PostMapping("/{kind}/{id}/unpublication")
     public Detail unpublish(@PathVariable String kind, @PathVariable String id, @Valid @RequestBody Version request) { return service.unpublish(kind, id, request); }
+
+    @DeleteMapping("/{kind}/{id}")
+    public Detail delete(@PathVariable String kind, @PathVariable String id, @Valid @RequestBody Version request) { return service.delete(kind, id, request); }
 }

@@ -73,6 +73,15 @@ public class ExtendedContentManagementRepository {
         jdbc.update("DELETE FROM extended_content_management WHERE kind=? AND code=?", kind, id);
     }
 
+    public void delete(String kind, String id) {
+        if (kind.equals("sounds")) {
+            jdbc.update("DELETE li FROM lesson_items li JOIN learning_items i ON i.id=li.item_id WHERE i.code=?", id);
+            jdbc.update("DELETE FROM learning_items WHERE code=?", id);
+        }
+        if (kind.equals("pronunciation")) hide(kind, id);
+        jdbc.update("DELETE FROM extended_content_management WHERE kind=? AND code=?", kind, id);
+    }
+
     public void advance(String kind) {
         jdbc.update("UPDATE extended_content_management SET revision=revision+1 WHERE kind=? AND code=''", kind);
     }
@@ -123,7 +132,8 @@ public class ExtendedContentManagementRepository {
         List<JsonNode> data = switch (kind) {
             case "grammar", "sounds" -> query("""
                 SELECT JSON_OBJECT('code',i.code,'level',COALESCE(i.topik_band,1),'category',COALESCE(i.category,''),
-                  'hangul',i.korean_text,'pattern',COALESCE(i.pattern_text,''),'explanation',COALESCE(i.explanation,''),
+                  'hangul',i.korean_text,'pattern',COALESCE(i.pattern_text,''),'explanation',COALESCE(i.explanation,''),'guidance',COALESCE(i.explanation,''),
+                  'group',COALESCE(i.category,''),
                   'romanization',COALESCE(i.romanization,''),'audioUrl',i.audio_url,'examples',COALESCE(i.examples_json,JSON_ARRAY()))
                 FROM learning_items i WHERE i.item_type=? AND i.status='PUBLISHED'
                   AND i.revision=(SELECT MAX(x.revision) FROM learning_items x WHERE x.code=i.code AND x.item_type=i.item_type AND x.status='PUBLISHED')
@@ -173,7 +183,14 @@ public class ExtendedContentManagementRepository {
     private List<JsonNode> publishedLessons(String kind) {
         List<JsonNode> rows = query("""
             SELECT JSON_OBJECT('code',l.code,'title',l.title,'collectionCode',c.code,'collectionTitle',c.title,
-              'korean',COALESCE(l.korean_text,''),'translation',COALESCE(l.translation_text,''),'lessonId',l.id)
+              'korean',COALESCE(l.korean_text,''),'translation',COALESCE(l.translation_text,''),
+              'grammarCode',COALESCE(l.content_json->>'$.grammarCode',''),
+              'grammarCodes',COALESCE(JSON_EXTRACT(l.content_json,'$.grammarCodes'),JSON_ARRAY()),
+              'grammarItems',COALESCE(JSON_EXTRACT(l.content_json,'$.grammarItems'),JSON_ARRAY()),
+              'grammarNote',COALESCE(l.content_json->>'$.grammarNote',''),
+              'level',COALESCE(CAST(l.content_json->>'$.level' AS UNSIGNED),c.topik_band),
+              'displayOrder',l.display_order,'description',COALESCE(l.content_json->>'$.description',''),
+              'lessonId',l.id)
             FROM lessons l JOIN learning_collections c ON c.id=l.collection_id
             WHERE l.lesson_type=? AND l.status='PUBLISHED'
               AND l.revision=(SELECT MAX(x.revision) FROM lessons x WHERE x.code=l.code AND x.status='PUBLISHED')
@@ -184,7 +201,6 @@ public class ExtendedContentManagementRepository {
             long lessonId = data.path("lessonId").asLong();
             data.remove("lessonId");
             if (kind.equals("pronunciation")) {
-                data.remove("collectionTitle");
                 data.remove("korean");
                 data.remove("translation");
                 data.set("soundCodes", json.valueToTree(jdbc.queryForList("""
@@ -223,8 +239,11 @@ public class ExtendedContentManagementRepository {
         jdbc.update("""
             INSERT INTO learning_items(code,revision,item_type,korean_text,topik_band,category,pattern_text,explanation,romanization,audio_url,examples_json,status)
             VALUES(?,?,?,?,?,?,?,?,?,?,?,'PUBLISHED')
-            """, id, revision, type, text(data, "hangul"), data.path("level").asInt(), text(data, "category"), text(data, "pattern"),
-                text(data, "explanation"), text(data, "romanization"), nullableText(data, "audioUrl"), json.writeValueAsString(data.path("examples")));
+            """, id, revision, type, text(data, "hangul"), data.path("level").asInt(1),
+                kind.equals("sounds") ? text(data, "group") : text(data, "category"),
+                kind.equals("sounds") ? "" : text(data, "pattern"),
+                kind.equals("sounds") ? text(data, "guidance") : text(data, "explanation"),
+                text(data, "romanization"), nullableText(data, "audioUrl"), json.writeValueAsString(data.path("examples")));
     }
 
     private void publishLesson(String kind, String id, JsonNode data) {
@@ -248,13 +267,13 @@ public class ExtendedContentManagementRepository {
         int revision = nextRevision("lessons", id);
         List<Map<String, Object>> previous = jdbc.queryForList(
                 "SELECT display_order,prerequisite_lesson_id FROM lessons WHERE code=? ORDER BY revision DESC LIMIT 1", id);
-        Object order = previous.isEmpty() ? 0 : previous.getFirst().get("display_order");
+        Object order = kind.equals("pronunciation") ? data.path("displayOrder").asInt() : previous.isEmpty() ? 0 : previous.getFirst().get("display_order");
         Object prerequisite = previous.isEmpty() ? null : previous.getFirst().get("prerequisite_lesson_id");
         hide(kind, id);
         jdbc.update("""
-            INSERT INTO lessons(code,revision,collection_id,lesson_type,title,korean_text,translation_text,content_json,display_order,prerequisite_lesson_id,status)
-            VALUES(?,?,?,?,?,?,?,?,?,?,'PUBLISHED')
-            """, id, revision, collection, lessonType(kind), text(data, "title"), text(data, "korean"), text(data, "translation"),
+            INSERT INTO lessons(code,revision,collection_id,lesson_type,title,description,korean_text,translation_text,content_json,display_order,prerequisite_lesson_id,status)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,'PUBLISHED')
+            """, id, revision, collection, lessonType(kind), text(data, "title"), text(data, "description"), text(data, "korean"), text(data, "translation"),
                 json.writeValueAsString(data), order, prerequisite);
         long lesson = Objects.requireNonNull(jdbc.queryForObject("SELECT id FROM lessons WHERE code=? AND revision=?", Long.class, id, revision));
         int display = 0;
@@ -281,8 +300,8 @@ public class ExtendedContentManagementRepository {
     private long collection(String kind, JsonNode data) {
         String code = text(data, "collectionCode");
         List<Map<String, Object>> rows = jdbc.queryForList("SELECT id,module_code,status FROM learning_collections WHERE code=? FOR SHARE", code);
-        if (rows.isEmpty() && kind.equals("reading")) {
-            jdbc.update("INSERT INTO learning_collections(code,module_code,title,status) VALUES(?,'reading',?,'PUBLISHED')", code, text(data, "collectionTitle"));
+        if (rows.isEmpty() && (kind.equals("reading") || kind.equals("pronunciation"))) {
+            jdbc.update("INSERT INTO learning_collections(code,module_code,title,description,display_order,status) VALUES(?,?,?,?,?,'PUBLISHED')", code, kind, text(data, "collectionTitle"), text(data, "description"), kind.equals("pronunciation") ? data.path("displayOrder").asInt() : 0);
             return Objects.requireNonNull(jdbc.queryForObject("SELECT id FROM learning_collections WHERE code=?", Long.class, code));
         }
         if (rows.isEmpty() || !kind.equals(rows.getFirst().get("module_code")) || !"PUBLISHED".equals(rows.getFirst().get("status"))) {

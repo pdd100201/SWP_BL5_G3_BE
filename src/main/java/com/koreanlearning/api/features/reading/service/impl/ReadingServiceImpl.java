@@ -28,7 +28,11 @@ public class ReadingServiceImpl implements ReadingService {
     public ReadingServiceImpl(ReadingRepository repository, ObjectMapper json, LearningAttemptAccess attempts) {
         this.repository = repository; this.json = json; this.attempts = attempts;
     }
-    public JsonNode list(int page, int size) { return ApiData.page(json, repository.list(), page, size); }
+    public JsonNode list(int page, int size, Integer level) {
+        var passages = repository.list();
+        if (level != null) passages = passages.stream().filter(item -> item.path("level").asInt() == level).toList();
+        return ApiData.page(json, passages, page, size);
+    }
 
     public JsonNode get(String code) {
         ObjectNode passage = repository.get(code);
