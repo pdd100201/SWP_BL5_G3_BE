@@ -10,7 +10,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.TreeMap;
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -44,6 +43,7 @@ public class ReadingServiceImpl implements ReadingService {
         return passage;
     }
 
+    @Transactional
     public JsonNode check(String user, String code, ReadingSubmissionRequest request) {
         JsonNode passage = repository.get(code);
         if (passage.path("revision").asInt() != request.revision()
@@ -76,10 +76,11 @@ public class ReadingServiceImpl implements ReadingService {
         String attemptId = UUID.nameUUIDFromBytes((user + "|reading|" + code + "|" + request.contentVersion())
                 .getBytes(StandardCharsets.UTF_8)).toString();
         ObjectNode attempt = json.createObjectNode().put("status", "COMPLETED").put("mode", "SELF_PRACTICE")
-                .put("contentCode", code).put("contentVersion", request.contentVersion());
+                .put("lessonCode", code).put("contentCode", code).put("contentVersion", request.contentVersion());
         attempt.set("result", result);
         attempts.save(user, "reading", attemptId, attempt);
         attempts.activity(user, "reading", attemptId, 25);
+        attempts.completeLesson(user, "reading", attemptId);
         return result;
     }
 
