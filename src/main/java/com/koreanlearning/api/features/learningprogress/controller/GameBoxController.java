@@ -1,0 +1,30 @@
+package com.koreanlearning.api.features.learningprogress.controller;
+
+import static com.koreanlearning.api.shared.api.ApiData.owner;
+import com.koreanlearning.api.features.learningprogress.service.GameBoxService;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.JsonNode;
+
+@RestController
+@RequestMapping("/api/v1/game-box/sessions")
+public class GameBoxController {
+    private final GameBoxService games;
+
+    public GameBoxController(GameBoxService games) { this.games = games; }
+
+    @PostMapping
+    public JsonNode start(Authentication user, @RequestBody JsonNode input) {
+        return games.start(owner(user), input);
+    }
+
+    @GetMapping("/{id}")
+    public JsonNode get(Authentication user, @PathVariable String id) {
+        return games.get(owner(user), id);
+    }
+
+    @PostMapping("/{id}/complete")
+    public JsonNode complete(Authentication user, @PathVariable String id, @RequestBody JsonNode input) {
+        return games.complete(owner(user), id, input);
+    }
+}

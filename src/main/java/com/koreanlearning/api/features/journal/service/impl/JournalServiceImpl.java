@@ -20,6 +20,16 @@ public class JournalServiceImpl implements JournalService {
     private final ObjectMapper json;
     public JournalServiceImpl(JournalRepository repository, ObjectMapper json) { this.repository = repository; this.json = json; }
 
+    public ObjectNode daily(String user, String date) {
+        validateDate(date);
+        return repository.daily(user, date, json);
+    }
+
+    public ObjectNode week(String user, String start) {
+        validateDate(start);
+        return repository.week(user, start, json);
+    }
+
     public ObjectNode entries(String user, String query, String month, String mood, int page, int size) {
         if (query.length() > 200 || page < 0 || size < 1 || size > 100
                 || !month.isEmpty() && !month.matches("[0-9]{4}-(0[1-9]|1[0-2])")
@@ -63,6 +73,16 @@ public class JournalServiceImpl implements JournalService {
         if (!value.isString() || value.asString().length() > max)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid " + field);
         return value.asString().strip();
+    }
+
+    private void validateDate(String value) {
+        try {
+            LocalDate parsed = LocalDate.parse(value);
+            if (!value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") || parsed.getYear() < 1000)
+                throw new DateTimeException("Unsupported date");
+        } catch (DateTimeException error) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid date");
+        }
     }
 
     @Transactional

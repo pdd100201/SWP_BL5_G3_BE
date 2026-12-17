@@ -10,6 +10,6 @@ public class LearningAttemptService implements LearningAttemptAccess {
     public JsonNode get(String owner, String type, String code) { return repository.get(owner, type, code); }
     public JsonNode lock(String owner, String type, String code) { return repository.lock(owner, type, code); }
     public JsonNode save(String owner, String type, String code, JsonNode data) { return repository.save(owner, type, code, data); }
-    public void activity(String owner, String type, String id, int xp) { repository.activity(owner, type, id, xp); }
+    public int activity(String owner, String type, String id, int xp) { return repository.activity(owner, type, id, xp); }
     public void completeLesson(String owner, String type, String id) { repository.completeLesson(owner, type, id); }
 }

@@ -31,6 +31,7 @@ public class LearningAttemptRepository {
             case "grammar" -> "GRAMMAR";
             case "shadowing" -> "SHADOWING";
             case "daily-quest" -> "DAILY_QUEST";
+            case "game-box" -> "REVIEW";
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported attempt");
         };
     }
@@ -48,7 +49,7 @@ public class LearningAttemptRepository {
     public JsonNode save(String owner, String type, String code, JsonNode data) {
         long uid = accounts.userId(owner);
         switch (type) {
-            case "recognition", "pronunciation-session", "topik", "reading", "writing", "grammar", "shadowing", "daily-quest" -> {
+            case "recognition", "pronunciation-session", "topik", "reading", "writing", "grammar", "shadowing", "daily-quest", "game-box" -> {
                 String snapshot = json.writeValueAsString(data);
                 String result = data.has("result") ? json.writeValueAsString(data.path("result")) : null;
                 String status = data.path("status").asString();
@@ -73,10 +74,19 @@ public class LearningAttemptRepository {
         }
         return data;
     }
-    public void activity(String owner, String type, String id, int xp) {
+    public int activity(String owner, String type, String id, int xp) {
         String zone = accounts.timeZone(owner);
         long userId = accounts.userId(owner);
         LocalDate activityDate = LocalDate.now(ZoneId.of(zone));
+        if ("game-box".equals(type) && xp > 0) {
+            // Serialize a learner's daily cap even when different sessions finish concurrently.
+            jdbc.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE", Long.class, userId);
+            Integer awardedToday = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM learning_events
+                WHERE user_id=? AND event_type='game-box' AND activity_date=? AND xp>0
+                """, Integer.class, userId, activityDate);
+            if (awardedToday != null && awardedToday >= 3) xp = 0;
+        }
         if ("topik".equals(type) && xp > 0) {
             Integer awardedToday = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM learning_events
@@ -99,11 +109,13 @@ public class LearningAttemptRepository {
             int streak = 0;
             for (LocalDate cursor = activityDate.minusDays(1); qualifiedDays.contains(cursor); cursor = cursor.minusDays(1)) streak++;
             xp = (int) Math.round(xp * XpPolicy.streakMultiplier(streak));
+            if ("game-box".equals(type)) xp = Math.min(xp, 150);
         }
-        jdbc.update("""
+        int inserted = jdbc.update("""
             INSERT IGNORE INTO learning_events(user_id,attempt_id,event_type,xp,activity_date,timezone_snapshot)
             VALUES(?,?,?,?,?,?)
             """, userId, id, type, xp, activityDate.toString(), zone);
+        return inserted == 0 ? 0 : xp;
     }
 
     public void completeLesson(String owner, String type, String id) {

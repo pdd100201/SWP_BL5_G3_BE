@@ -79,6 +79,30 @@
     }
   ],
   "paths": {
+    "/api/v1/game-box/sessions": {
+      "post": {
+        "summary": "Start a Game Box session",
+        "description": "Authenticated LEARNER. Creates an owned session for syllable_builder, block_puzzle, or word_catch. Word Catch uses published vocabulary and freezes its questions for the session. Requires the CSRF header from GET /api/v1/auth/session.",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["gameId", "difficulty"], "properties": {"gameId": {"type": "string", "enum": ["syllable_builder", "block_puzzle", "word_catch"]}, "difficulty": {"type": "string", "enum": ["easy", "medium", "hard"]}}}}}},
+        "responses": {"200": {"description": "Session id and public questions"}, "400": {"description": "Invalid game or difficulty"}, "401": {"description": "Not signed in"}, "403": {"description": "Not a learner or CSRF missing"}, "503": {"description": "Fewer than three distinct published vocabulary meanings for Word Catch"}}
+      }
+    },
+    "/api/v1/game-box/sessions/{id}": {
+      "get": {
+        "summary": "Read own Game Box session",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {"200": {"description": "Session and questions"}, "400": {"description": "Invalid id"}, "404": {"description": "Session not found for this learner"}}
+      }
+    },
+    "/api/v1/game-box/sessions/{id}/complete": {
+      "post": {
+        "summary": "Grade and reward a Game Box session once",
+        "description": "Authenticated LEARNER. The server scores answers against the frozen session questions. Sessions below 60% accuracy receive 0 XP. Repeating completion returns the stored result without awarding XP again. At most three Game Box sessions per local day receive XP, capped at 150 XP per session after streak. Requires CSRF.",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["answers"], "properties": {"answers": {"type": "array", "items": {"type": "string"}}}}}}},
+        "responses": {"200": {"description": "correct, total, accuracyPercent, xpEarned"}, "400": {"description": "Invalid answers or id"}, "404": {"description": "Session not found"}}
+      }
+    },
     "/api/v1/auth/providers": {
       "get": {
         "operationId": "getAuthenticationProviders",
@@ -4750,6 +4774,22 @@
             "description": "Published collection or owned journal entry not found"
           }
         }
+      }
+    },
+    "/api/v1/journal/me/daily": {
+      "get": {
+        "tags": ["Writing Journal"],
+        "summary": "Get the learner daily journal summary",
+        "parameters": [{"name":"date","in":"query","required":true,"schema":{"type":"string","format":"date"}}],
+        "responses": {"200":{"description":"Daily learning activity summary"},"400":{"description":"Invalid date"}}
+      }
+    },
+    "/api/v1/journal/me/week": {
+      "get": {
+        "tags": ["Writing Journal"],
+        "summary": "Get the learner weekly journal activity",
+        "parameters": [{"name":"start","in":"query","required":true,"schema":{"type":"string","format":"date"}}],
+        "responses": {"200":{"description":"Seven-day learning activity summary"},"400":{"description":"Invalid date"}}
       }
     },
     "/api/v1/journal/me/postcards": {

@@ -8,6 +8,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 @Repository
 public class JournalRepository {
@@ -35,6 +37,52 @@ public class JournalRepository {
               AND (?='' OR DATE_FORMAT(entry_date,'%Y-%m')=?) AND (?='' OR mood=?)
             ORDER BY entry_date DESC,updated_at DESC,id LIMIT ? OFFSET ?
             """, accounts.userId(owner), query, query, query, month, month, mood, mood, size, (long) page * size);
+    }
+
+    public ObjectNode daily(String owner, String date, ObjectMapper json) {
+        long userId = accounts.userId(owner);
+        ObjectNode result = json.createObjectNode().put("date", date).put("dailyGoalXp", 150);
+        Integer xp = jdbc.queryForObject("SELECT COALESCE(SUM(xp),0) FROM learning_events WHERE user_id=? AND activity_date=?", Integer.class, userId, date);
+        result.put("totalXp", xp == null ? 0 : xp);
+        result.set("practiceSessions", json.valueToTree(queries.query("""
+            SELECT JSON_OBJECT('id',CAST(e.id AS CHAR),'module',e.event_type,
+              'title',CASE WHEN e.event_type='writing' THEN CONCAT('Luyện viết chữ ',COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.content_snapshot_json,'$.letter')),'Hangul'))
+                WHEN e.event_type='topik' THEN 'Bài kiểm tra TOPIK' ELSE CONCAT('Hoàn thành ',e.event_type) END,
+              'summary',CASE WHEN e.event_type='writing' THEN CONCAT('Chữ ',COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.content_snapshot_json,'$.letter')),'Hangul'),' · ',e.xp,' XP')
+                ELSE CONCAT('Hoàn thành hoạt động · ',e.xp,' XP') END,'xp',e.xp)
+            FROM learning_events e LEFT JOIN learning_attempts a ON a.id=e.attempt_id
+            WHERE e.user_id=? AND e.activity_date=? ORDER BY e.occurred_at,e.id
+            """, userId, date)));
+        result.set("quizzes", json.createArrayNode());
+        result.set("learnedLetters", json.valueToTree(queries.query("""
+            SELECT JSON_OBJECT('char',JSON_UNQUOTE(JSON_EXTRACT(a.content_snapshot_json,'$.letter')),
+              'xp',SUM(e.xp)) FROM learning_events e JOIN learning_attempts a ON a.id=e.attempt_id
+            WHERE e.user_id=? AND e.activity_date=? AND e.event_type='writing'
+              AND JSON_EXTRACT(a.content_snapshot_json,'$.letter') IS NOT NULL
+            GROUP BY JSON_UNQUOTE(JSON_EXTRACT(a.content_snapshot_json,'$.letter')) ORDER BY MIN(e.occurred_at)
+            """, userId, date)));
+        result.set("rewardsEarned", json.valueToTree(queries.query("""
+            SELECT JSON_OBJECT('code',r.code,'name',r.title,'type',LOWER(r.reward_type),'unlockedAt',u.unlocked_at)
+            FROM user_rewards u JOIN rewards r ON r.id=u.reward_id
+            WHERE u.user_id=? AND DATE(u.unlocked_at)=? AND r.reward_type IN ('POSTCARD','STICKER')
+            ORDER BY u.unlocked_at
+            """, userId, date)));
+        result.set("rewardRules", json.valueToTree(List.of(
+            java.util.Map.of("type", "sticker", "title", "Sticker chăm chỉ", "condition", "Luyện viết 5 chữ trong ngày", "target", 5),
+            java.util.Map.of("type", "postcard", "title", "Bưu thiếp nỗ lực", "condition", "Đạt 120 XP trong ngày", "target", 120)
+        )));
+        return result;
+    }
+
+    public ObjectNode week(String owner, String start, ObjectMapper json) {
+        long userId = accounts.userId(owner);
+        ObjectNode result = json.createObjectNode().put("start", start);
+        result.set("days", json.valueToTree(queries.query("""
+            SELECT JSON_OBJECT('date',CAST(activity_date AS CHAR),'totalXp',SUM(xp),'hasActivity',COUNT(*)>0)
+            FROM learning_events WHERE user_id=? AND activity_date BETWEEN ? AND DATE_ADD(?,INTERVAL 6 DAY)
+            GROUP BY activity_date ORDER BY activity_date
+            """, userId, start, start)));
+        return result;
     }
 
     public long count(String owner, String query, String month, String mood) {
