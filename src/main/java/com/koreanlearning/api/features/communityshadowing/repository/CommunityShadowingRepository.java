@@ -2,8 +2,10 @@ package com.koreanlearning.api.features.communityshadowing.repository;
 
 import com.koreanlearning.api.features.account.api.AccountAccess;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -23,6 +25,7 @@ public class CommunityShadowingRepository {
     public List<JsonNode> published() { return rows("s.status=?", "PUBLISHED"); }
     public List<JsonNode> mine(String email) { return rows("s.owner_id=?", accounts.userId(email)); }
     public List<JsonNode> pending() { return rows("s.status=?", "PENDING_REVIEW"); }
+    public List<JsonNode> management() { return rows("1=?", 1); }
 
     public JsonNode create(String email, JsonNode input) {
         jdbc.update("INSERT INTO community_shadowing_submissions(owner_id,title,video_url,cues_json) VALUES(?,?,?,?)",
@@ -32,8 +35,30 @@ public class CommunityShadowingRepository {
     }
 
     public void review(long id, String email, String status, String note) {
-        jdbc.update("UPDATE community_shadowing_submissions SET status=?,review_note=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6) WHERE id=? AND status='PENDING_REVIEW'",
+        int changed = jdbc.update("UPDATE community_shadowing_submissions SET status=?,review_note=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6) WHERE id=? AND status='PENDING_REVIEW'",
             status, note == null ? "" : note.trim(), accounts.userId(email), id);
+        if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Submission is no longer pending");
+    }
+
+    public void setStatus(long id, String email, String from, String to) {
+        int changed = jdbc.update("UPDATE community_shadowing_submissions SET status=?,review_note='',reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6) WHERE id=? AND status=?",
+            to, accounts.userId(email), id, from);
+        if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Submission status changed or not found");
+    }
+
+    public void publish(long id, String email) {
+        int changed = jdbc.update("UPDATE community_shadowing_submissions SET status='PUBLISHED',review_note='',reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6) WHERE id=? AND status IN ('HIDDEN','REJECTED')",
+            accounts.userId(email), id);
+        if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Submission status changed or not found");
+    }
+
+    public void delete(long id) {
+        jdbc.update("DELETE FROM community_shadowing_submissions WHERE id=?", id);
+    }
+
+    public void requirePublished(long id) {
+        Integer found = jdbc.queryForObject("SELECT COUNT(*) FROM community_shadowing_submissions WHERE id=? AND status='PUBLISHED'", Integer.class, id);
+        if (found == null || found == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Published community video not found");
     }
 
     private List<JsonNode> rows(String condition, Object parameter) {

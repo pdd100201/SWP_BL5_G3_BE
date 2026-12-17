@@ -1,19 +1,29 @@
 package com.koreanlearning.api.features.communityshadowing.controller;
 
 import com.koreanlearning.api.features.communityshadowing.repository.CommunityShadowingRepository;
+import com.koreanlearning.api.features.learningprogress.api.LearningAttemptAccess;
+import com.koreanlearning.api.shared.api.ApiData;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 @RestController
 @RequestMapping("/api/v1/community/shadowing")
 public class CommunityShadowingController {
     private final CommunityShadowingRepository repository;
+    private final LearningAttemptAccess attempts;
+    private final ObjectMapper json;
 
-    public CommunityShadowingController(CommunityShadowingRepository repository) { this.repository = repository; }
+    public CommunityShadowingController(CommunityShadowingRepository repository, LearningAttemptAccess attempts, ObjectMapper json) {
+        this.repository = repository; this.attempts = attempts; this.json = json;
+    }
 
     @GetMapping
     public List<JsonNode> published() { return repository.published(); }
@@ -31,8 +41,37 @@ public class CommunityShadowingController {
         return repository.create(user.getName(), input);
     }
 
+    @PostMapping("/{id}/completion")
+    public JsonNode complete(Authentication user, @PathVariable long id) {
+        String owner = ApiData.owner(user);
+        repository.requirePublished(id);
+        String attemptId = UUID.nameUUIDFromBytes((owner + "|community-shadowing|" + id).getBytes(StandardCharsets.UTF_8)).toString();
+        ObjectNode attempt = json.createObjectNode().put("status", "COMPLETED").put("mode", "SHADOWING").put("lessonCode", String.valueOf(id)).put("score", 100);
+        attempts.save(owner, "shadowing", attemptId, attempt);
+        attempts.activity(owner, "shadowing", attemptId, 30);
+        return json.createObjectNode().put("score", 100).put("xp", 30);
+    }
+
     @GetMapping("/management")
-    public List<JsonNode> pending(Authentication user) { requireStaff(user); return repository.pending(); }
+    public List<JsonNode> pending(Authentication user) { requireStaff(user); return repository.management(); }
+
+    @PutMapping("/management/{id}/unpublish")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unpublish(Authentication user, @PathVariable long id) {
+        requireStaff(user); repository.setStatus(id, user.getName(), "PUBLISHED", "HIDDEN");
+    }
+
+    @PutMapping("/management/{id}/reopen")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reopen(Authentication user, @PathVariable long id) {
+        requireStaff(user); repository.publish(id, user.getName());
+    }
+
+    @DeleteMapping("/management/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(Authentication user, @PathVariable long id) {
+        requireStaff(user); repository.delete(id);
+    }
 
     @PutMapping("/management/{id}/approve")
     @ResponseStatus(HttpStatus.NO_CONTENT)
