@@ -49,7 +49,7 @@ public class LearningContentController {
 
     @GetMapping("/staff/{kind}")
     public Snapshot read(@PathVariable String kind, Authentication user) {
-        if (!has(user, "ROLE_ADMIN") && !canManage(user, kind)) throw denied();
+        if (!canManage(user, kind)) throw denied();
         return catalog.read(kind);
     }
 
@@ -67,7 +67,7 @@ public class LearningContentController {
 
     private boolean canManage(Authentication user, String kind) {
         return LearningContentService.KINDS.contains(kind)
-                && (has(user, "ROLE_MANAGER") || has(user, "ROLE_ADMIN"));
+                && has(user, "ROLE_MANAGER");
     }
 
     private boolean has(Authentication user, String authority) {
