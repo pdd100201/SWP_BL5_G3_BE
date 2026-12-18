@@ -9,6 +9,8 @@ import tools.jackson.databind.JsonNode;
 public class PronunciationController{
  private final PronunciationService service;
  public PronunciationController(PronunciationService service){this.service=service;}
+ //11. BE nhan GET vao dia chi /stages của phan pronunciation thi chay ham ben duoi --> call den service
+ // sau khi nhan duoc du lieu JsonNode ma ham stages tra ve chuyen thanh chuoi json roi gui ve FE --> apiClient
  @GetMapping("/stages") public JsonNode stages(Authentication a,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.stages(owner(a),page,size);}
  @GetMapping("/sounds") public List<JsonNode> sounds(Authentication a,@RequestParam(defaultValue="")String group){owner(a);return service.sounds(group);}
  @GetMapping("/stages/{code}/lessons") public JsonNode lessons(Authentication a,@PathVariable String code,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){owner(a);return service.lessons(code,page,size);}
