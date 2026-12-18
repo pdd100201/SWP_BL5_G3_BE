@@ -73,7 +73,7 @@ public class SecurityConfiguration {
     @Order(3)
     SecurityFilterChain learnerFeatures(HttpSecurity http) throws Exception {
         return http.addFilterAfter(accountSessions, SecurityContextHolderFilter.class)
-                .securityMatcher("/api/v1/progress/me/**", "/api/v1/game-box/sessions", "/api/v1/game-box/sessions/**", "/api/v1/writing/recognition/**", "/api/v1/reading/passages", "/api/v1/reading/passages/**", "/api/v1/topik/sessions", "/api/v1/topik/sessions/**", "/api/v1/reading/grammar-topics", "/api/v1/reading/grammar-topics/**", "/api/v1/reading/me/grammar-summary", "/api/v1/reading/me/grammar-topics/**", "/api/v1/pronunciation/**", "/api/v1/study-room/**", "/api/v1/journal/**", "/api/v1/achievements/**")
+                .securityMatcher("/api/v1/classroom/me/practice-tests", "/api/v1/classroom/me/practice-tests/**", "/api/v1/progress/me/**", "/api/v1/game-box/sessions", "/api/v1/game-box/sessions/**", "/api/v1/writing/recognition/**", "/api/v1/reading/passages", "/api/v1/reading/passages/**", "/api/v1/topik/sessions", "/api/v1/topik/sessions/**", "/api/v1/reading/grammar-topics", "/api/v1/reading/grammar-topics/**", "/api/v1/reading/me/grammar-summary", "/api/v1/reading/me/grammar-topics/**", "/api/v1/pronunciation/**", "/api/v1/study-room/**", "/api/v1/journal/**", "/api/v1/achievements/**")
                 .authorizeHttpRequests(requests -> requests.anyRequest().hasRole("LEARNER"))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint((request,response,error) -> securityError(response,HttpStatus.UNAUTHORIZED))
                         .accessDeniedHandler((request,response,error) -> securityError(response,HttpStatus.FORBIDDEN)))

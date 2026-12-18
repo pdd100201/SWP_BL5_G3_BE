@@ -37,6 +37,19 @@ public class TutorApplicationRepository {
 
     public List<JsonNode> all() { return query("", new Object[0]); }
 
+    public record Certificate(String name, String type, byte[] data) {}
+
+    public void saveCertificate(long applicationId, Certificate file) {
+        jdbc.update("UPDATE tutor_applications SET certificate_name=?,certificate_type=?,certificate_image=? WHERE id=?",
+            file.name(), file.type(), file.data(), applicationId);
+    }
+
+    public Certificate certificate(long applicationId) {
+        return jdbc.query("SELECT certificate_name,certificate_type,certificate_image FROM tutor_applications WHERE id=? AND certificate_image IS NOT NULL",
+            (row, index) -> new Certificate(row.getString(1), row.getString(2), row.getBytes(3)), applicationId)
+            .stream().findFirst().orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
+    }
+
     public void delete(long id) { jdbc.update("DELETE FROM tutor_applications WHERE id=?", id); }
 
     public void update(long id, JsonNode input) {
@@ -58,12 +71,15 @@ public class TutorApplicationRepository {
     }
 
     private List<JsonNode> query(String where, Object... args) {
-        String sql = "SELECT a.*,COALESCE(u.display_name,u.email) applicant FROM tutor_applications a JOIN users u ON u.id=a.applicant_id " + where + " ORDER BY a.created_at DESC,a.id DESC";
+        boolean hasImageColumn = jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='tutor_applications' AND column_name='certificate_image'", Integer.class) > 0;
+        String certificate = hasImageColumn ? "(a.certificate_image IS NOT NULL)" : "FALSE";
+        String sql = "SELECT a.id,a.display_name,a.location,a.subject,a.class_description,a.status,a.initials,a.credential,a.phone,a.class_title,a.class_format,a.locations_json,a.subjects_json,COALESCE(u.display_name,u.email) applicant," + certificate + " has_certificate FROM tutor_applications a JOIN users u ON u.id=a.applicant_id " + where + " ORDER BY a.created_at DESC,a.id DESC";
         return jdbc.query(sql, (row, index) -> json.createObjectNode().put("id", row.getLong("id")).put("displayName", row.getString("display_name"))
             .put("location", row.getString("location")).put("subject", row.getString("subject")).put("description", row.getString("class_description"))
             .put("status", row.getString("status")).put("applicant", row.getString("applicant"))
             .put("initials", row.getString("initials")).put("credential", row.getString("credential"))
             .put("phone", row.getString("phone"))
+            .put("hasCertificate", row.getBoolean("has_certificate"))
             .put("lesson", row.getString("class_title")).put("format", row.getString("class_format"))
             .set("locations", row.getString("locations_json") == null ? json.createArrayNode() : json.readTree(row.getString("locations_json")))
             .set("subjects", row.getString("subjects_json") == null ? json.createArrayNode() : json.readTree(row.getString("subjects_json"))), args);

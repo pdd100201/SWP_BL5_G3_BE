@@ -79,6 +79,73 @@
     }
   ],
   "paths": {
+    "/api/v1/tutor-applications/with-certificate": {
+      "post": {
+        "summary": "Submit a tutor application with a private certificate",
+        "description": "Learner session and CSRF required. Accepts one PNG or JPEG image up to 5 MiB.",
+        "tags": ["Tutor Directory"],
+        "requestBody": {
+          "required": true,
+          "content": { "multipart/form-data": { "schema": {
+            "type": "object", "required": ["application", "file"],
+            "properties": {
+              "application": { "type": "string", "description": "JSON application fields" },
+              "file": { "type": "string", "format": "binary" }
+            }
+          } } }
+        },
+        "responses": { "201": { "description": "Application created" }, "400": { "description": "Invalid application or file" }, "409": { "description": "Active application exists" } }
+      }
+    },
+    "/api/v1/tutor-applications/management/{id}/certificate": {
+      "get": {
+        "summary": "Download a private tutor certificate",
+        "description": "Requires a manager or admin session.",
+        "tags": ["Tutor Directory"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }],
+        "responses": { "200": { "description": "Certificate file", "content": { "application/octet-stream": { "schema": { "type": "string", "format": "binary" } } } }, "403": { "description": "Forbidden" }, "404": { "description": "Certificate not found" } }
+      }
+    },
+    "/api/v1/classroom/me/practice-tests": {
+      "get": {
+        "summary": "List the learner's personal practice tests",
+        "responses": {
+          "200": { "description": "Owned tests", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PersonalPracticeTest" } } } } },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Learner role required" }
+        }
+      },
+      "post": {
+        "summary": "Create a personal practice test",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PersonalPracticeTest" } } } },
+        "responses": {
+          "201": { "description": "Created test", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PersonalPracticeTest" } } } },
+          "400": { "description": "Invalid test" },
+          "403": { "description": "Access denied or invalid CSRF token" }
+        }
+      }
+    },
+    "/api/v1/classroom/me/practice-tests/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "put": {
+        "summary": "Update an owned practice test",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PersonalPracticeTest" } } } },
+        "responses": {
+          "200": { "description": "Updated test", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PersonalPracticeTest" } } } },
+          "400": { "description": "Invalid test" },
+          "403": { "description": "Access denied or invalid CSRF token" },
+          "404": { "description": "Test not found" }
+        }
+      },
+      "delete": {
+        "summary": "Delete an owned practice test",
+        "responses": {
+          "204": { "description": "Deleted" },
+          "403": { "description": "Access denied or invalid CSRF token" },
+          "404": { "description": "Test not found" }
+        }
+      }
+    },
     "/api/v1/game-box/sessions": {
       "post": {
         "summary": "Start a Game Box session",
@@ -6483,6 +6550,27 @@
       }
     },
     "schemas": {
+      "PersonalPracticeTest": {
+        "type": "object",
+        "required": ["title", "questions"],
+        "properties": {
+          "id": { "type": "string", "readOnly": true },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "questions": {
+            "type": "array", "minItems": 1, "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": ["prompt", "choices", "correct"],
+              "properties": {
+                "prompt": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "choices": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "string", "minLength": 1, "maxLength": 300 } },
+                "correct": { "type": "integer", "minimum": 0, "maximum": 3 },
+                "explanation": { "type": "string", "maxLength": 500 }
+              }
+            }
+          }
+        }
+      },
       "GoogleSignInChallenge": {
         "type": "object",
         "required": [
@@ -6642,6 +6730,10 @@
           "publishedAt"
         ],
         "properties": {
+          "coverImage": {
+            "type": "string",
+            "description": "Optional cover image URL, empty when no image is set."
+          },
           "slug": {
             "type": "string"
           },
@@ -6680,6 +6772,10 @@
           "publishedAt"
         ],
         "properties": {
+          "coverImage": {
+            "type": "string",
+            "description": "Optional cover image URL, empty when no image is set."
+          },
           "slug": {
             "type": "string"
           },
