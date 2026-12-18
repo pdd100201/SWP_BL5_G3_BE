@@ -34,6 +34,15 @@ public class AccountRepository {
  public void insert(String email, String hash, String name) {
   jdbc.update("INSERT INTO users(email,password_hash,display_name,role,status) VALUES(?,?,?,'LEARNER','ACTIVE')",email,hash,name);
  }
+ public void insert(String email, String hash, String name, String role) {
+  jdbc.update("INSERT INTO users(email,password_hash,display_name,role,status) VALUES(?,?,?,?,'ACTIVE')",email,hash,name,role);
+ }
+ public JsonNode account(String email) {
+  return jdbc.query("SELECT id,email,display_name,role,status FROM users WHERE email=?",
+   (r,n)->(JsonNode)json.createObjectNode().put("id",r.getLong("id")).put("email",r.getString("email"))
+    .put("displayName",r.getString("display_name")).put("role",r.getString("role")).put("status",r.getString("status")),email)
+   .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+ }
  public Optional<String> googleEmail(String subject) {
   return jdbc.query("SELECT u.email FROM account_identities i JOIN users u ON u.id=i.user_id WHERE i.provider='GOOGLE' AND i.subject=?",
     (row,index)->row.getString("email"),subject).stream().findFirst();

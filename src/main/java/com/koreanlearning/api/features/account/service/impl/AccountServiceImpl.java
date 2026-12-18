@@ -30,6 +30,14 @@ public class AccountServiceImpl implements AccountService, AccountAccess{
   try{repository.insert(email,encoder.encode(password),name);}
   catch(DuplicateKeyException ignored){throw new ResponseStatusException(HttpStatus.CONFLICT,"Account unavailable");}
  }
+ @Override @Transactional
+ public JsonNode createAccount(String email,String password,String name,String role){
+  email=email.trim().toLowerCase(Locale.ROOT); name=name.trim();
+  if(!Set.of("LEARNER","MANAGER","ADMIN").contains(role)||name.isBlank()||!email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")||password.length()<12||password.getBytes(StandardCharsets.UTF_8).length>72)
+   throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid account data");
+  try{repository.insert(email,encoder.encode(password),name,role);return repository.account(email);}
+  catch(DuplicateKeyException ignored){throw new ResponseStatusException(HttpStatus.CONFLICT,"Account unavailable");}
+ }
  @Override
  @Transactional
  public org.springframework.security.core.userdetails.UserDetails googleUser(String subject,String email,String displayName,String currentPassword) {

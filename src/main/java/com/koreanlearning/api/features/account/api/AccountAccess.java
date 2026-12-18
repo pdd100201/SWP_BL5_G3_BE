@@ -9,4 +9,5 @@ public interface AccountAccess {
     java.util.List<tools.jackson.databind.JsonNode> listAccounts(String query,int limit,long offset);
     java.util.Map<String,String> lockAccount(long id);
     void updateAccess(long id,String role,String status);
+    tools.jackson.databind.JsonNode createAccount(String email,String password,String displayName,String role);
 }

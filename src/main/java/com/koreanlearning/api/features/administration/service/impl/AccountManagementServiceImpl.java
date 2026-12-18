@@ -26,4 +26,7 @@ public class AccountManagementServiceImpl implements AccountManagementService {
    throw new ResponseStatusException(HttpStatus.CONFLICT,"Cannot revoke your own administration access");
   accounts.updateAccess(id,role,status);
  }
+ @Transactional public JsonNode create(JsonNode input) {
+  return accounts.createAccount(ApiData.text(input,"email",254),ApiData.text(input,"password",72),ApiData.text(input,"displayName",100),ApiData.text(input,"role",16));
+ }
 }
