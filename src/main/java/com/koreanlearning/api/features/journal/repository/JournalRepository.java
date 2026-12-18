@@ -71,10 +71,29 @@ public class JournalRepository {
             WHERE u.user_id=? AND DATE(u.unlocked_at)=? AND r.reward_type IN ('POSTCARD','STICKER')
             ORDER BY u.unlocked_at
             """, userId, date)));
-        result.set("rewardRules", json.valueToTree(List.of(
-            java.util.Map.of("type", "sticker", "title", "Sticker chăm chỉ", "condition", "Luyện viết 5 chữ trong ngày", "target", 5),
-            java.util.Map.of("type", "postcard", "title", "Bưu thiếp nỗ lực", "condition", "Đạt 120 XP trong ngày", "target", 120)
-        )));
+        result.set("rewardRules", json.valueToTree(jdbc.query("""
+            SELECT LOWER(reward_type) type, title,
+              COALESCE(JSON_UNQUOTE(JSON_EXTRACT(condition_json,'$.metric')),'none') metric,
+              CAST(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(condition_json,'$.target')),'0') AS UNSIGNED) target
+            FROM rewards
+            WHERE reward_type IN ('POSTCARD','STICKER') AND enabled=TRUE AND is_draft=FALSE
+            ORDER BY reward_type, display_order, id
+            """, (row, index) -> {
+                String type = row.getString("type");
+                String metric = row.getString("metric");
+                int target = row.getInt("target");
+                String condition = switch (metric) {
+                    case "writing" -> "Luyện viết " + target + " chữ trong ngày";
+                    case "reading" -> "Hoàn thành " + target + " bài đọc trong ngày";
+                    case "recognition" -> "Hoàn thành " + target + " lượt nhận diện trong ngày";
+                    case "pronunciation" -> "Hoàn thành " + target + " lượt phát âm trong ngày";
+                    case "shadowing" -> "Hoàn thành " + target + " lượt Shadowing trong ngày";
+                    case "topik" -> "Hoàn thành " + target + " đề TOPIK trong ngày";
+                    case "grammar" -> "Hoàn thành " + target + " bài Ngữ pháp trong ngày";
+                    default -> "Đạt " + target + " XP trong ngày";
+                };
+                return java.util.Map.of("type", type, "title", row.getString("title"), "condition", condition, "target", target);
+            })));
         return result;
     }
 

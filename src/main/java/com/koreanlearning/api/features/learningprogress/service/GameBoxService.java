@@ -27,6 +27,10 @@ public class GameBoxService {
     private static final Map<String, List<String[]>> BANK = Map.of(
             "syllable_builder", List.of(new String[]{"한", "ㅎ", "ㅏ", "ㄴ"}, new String[]{"문", "ㅁ", "ㅜ", "ㄴ"}, new String[]{"가", "ㄱ", "ㅏ", ""}),
             "block_puzzle", List.of(new String[]{"한", "ㅎ", "ㅏ", "ㄴ"}, new String[]{"월", "ㅇ", "ㅝ", "ㄹ"}, new String[]{"문", "ㅁ", "ㅜ", "ㄴ"}),
+            "word_match", List.of(new String[]{"학교", "trường học"}, new String[]{"물", "nước"}, new String[]{"사람", "người"}),
+            "hangul_block", List.of(new String[]{"한", "ㅎ", "ㅏ", "ㄴ"}, new String[]{"문", "ㅁ", "ㅜ", "ㄴ"}, new String[]{"가", "ㄱ", "ㅏ", ""}),
+            "audio_snap", List.of(new String[]{"학교", "trường học"}, new String[]{"물", "nước"}, new String[]{"사람", "người"}),
+            "sentence_domino", List.of(new String[]{"저는 학생입니다", "Tôi là học sinh"}, new String[]{"저는 한국어를 공부해요", "Tôi học tiếng Hàn"}, new String[]{"친구가 학교에 가요", "Bạn tôi đến trường"}),
             "word_catch", List.of(new String[]{"학교", "trường học"}, new String[]{"물", "nước"}, new String[]{"사람", "người"}));
 
     @Transactional
