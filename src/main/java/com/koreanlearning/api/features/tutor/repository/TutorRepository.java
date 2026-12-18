@@ -16,7 +16,7 @@ public class TutorRepository {
 
     public List<TutorResponse> tutors(CatalogQuery query, String location, String subject) {
         return jdbc.query("""
-            SELECT code,display_name,initials,credential,locations_json,subjects_json,class_title,class_description,class_format
+            SELECT code,display_name,initials,credential,phone,locations_json,subjects_json,class_title,class_description,class_format
             FROM tutor_profiles WHERE status='PUBLISHED'
               AND CONCAT_WS(' ',display_name,credential,class_title,CAST(subjects_json AS CHAR)) LIKE ? ESCAPE '!'
               AND (?='' OR JSON_CONTAINS(locations_json,JSON_QUOTE(?)))
@@ -27,7 +27,7 @@ public class TutorRepository {
 
     public Optional<TutorResponse> tutor(String code) {
         return jdbc.query("""
-            SELECT code,display_name,initials,credential,locations_json,subjects_json,class_title,class_description,class_format
+            SELECT code,display_name,initials,credential,phone,locations_json,subjects_json,class_title,class_description,class_format
             FROM tutor_profiles WHERE code=? AND status='PUBLISHED'
             """, this::map, code).stream().findFirst();
     }
@@ -45,7 +45,7 @@ public class TutorRepository {
 
     private TutorResponse map(ResultSet row, int index) throws SQLException {
         return new TutorResponse(row.getString("code"), row.getString("display_name"), row.getString("initials"),
-            row.getString("credential"), List.of(json.readValue(row.getString("locations_json"), String[].class)),
+            row.getString("credential"), row.getString("phone"), List.of(json.readValue(row.getString("locations_json"), String[].class)),
             List.of(json.readValue(row.getString("subjects_json"), String[].class)), row.getString("class_title"),
             row.getString("class_description"), row.getString("class_format"));
     }

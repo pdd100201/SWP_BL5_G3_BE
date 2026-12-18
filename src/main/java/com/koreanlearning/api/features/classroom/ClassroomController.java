@@ -26,6 +26,12 @@ public class ClassroomController {
         return accounts.userId(user.getName());
     }
 
+    private long admin(Authentication user) {
+        if (user == null || !user.isAuthenticated() || user.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_ADMIN")))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return accounts.userId(user.getName());
+    }
+
     private String text(JsonNode input, String key, int max) {
         String value = input.path(key).asString("").trim();
         if (value.isEmpty() || value.length() > max) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid " + key);
@@ -46,27 +52,27 @@ public class ClassroomController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public List<JsonNode> createClass(Authentication user, @RequestBody JsonNode input) {
-        jdbc.update("INSERT INTO classroom_classes(owner_id,name) VALUES(?,?)", owner(user), text(input, "name", 120));
+        jdbc.update("INSERT INTO classroom_classes(owner_id,name) VALUES(?,?)", admin(user), text(input, "name", 120));
         return classes(user);
     }
 
     @PutMapping("/{classId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void renameClass(Authentication user, @PathVariable long classId, @RequestBody JsonNode input) {
-        owned(classId, owner(user));
+        owned(classId, admin(user));
         jdbc.update("UPDATE classroom_classes SET name=? WHERE id=?", text(input, "name", 120), classId);
     }
 
     @DeleteMapping("/{classId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteClass(Authentication user, @PathVariable long classId) {
-        owned(classId, owner(user));
+        owned(classId, admin(user));
         jdbc.update("DELETE FROM classroom_classes WHERE id=?", classId);
     }
 
     @GetMapping("/{classId}/students")
     public List<JsonNode> students(Authentication user, @PathVariable long classId) {
-        owned(classId, owner(user));
+        owned(classId, admin(user));
         return jdbc.query("SELECT id,name,score,paid,notes FROM classroom_students WHERE class_id=? ORDER BY id", (row, i) -> {
             var item = json.createObjectNode().put("id", row.getLong("id")).put("name", row.getString("name"))
                 .put("paid", row.getBoolean("paid")).put("notes", row.getString("notes"));
@@ -79,7 +85,7 @@ public class ClassroomController {
     @PostMapping("/{classId}/students")
     @ResponseStatus(HttpStatus.CREATED)
     public List<JsonNode> addStudent(Authentication user, @PathVariable long classId, @RequestBody JsonNode input) {
-        owned(classId, owner(user));
+        owned(classId, admin(user));
         jdbc.update("INSERT INTO classroom_students(class_id,name) VALUES(?,?)", classId, text(input, "name", 70));
         return students(user, classId);
     }
@@ -87,7 +93,7 @@ public class ClassroomController {
     @PutMapping("/{classId}/students/{studentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateStudent(Authentication user, @PathVariable long classId, @PathVariable long studentId, @RequestBody JsonNode input) {
-        owned(classId, owner(user));
+        owned(classId, admin(user));
         String name = text(input, "name", 70);
         String notes = input.path("notes").asString("").trim();
         if (notes.length() > 300) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid notes");
@@ -102,21 +108,22 @@ public class ClassroomController {
     @DeleteMapping("/{classId}/students/{studentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteStudent(Authentication user, @PathVariable long classId, @PathVariable long studentId) {
-        owned(classId, owner(user));
+        owned(classId, admin(user));
         if (jdbc.update("DELETE FROM classroom_students WHERE id=? AND class_id=?", studentId, classId) == 0)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
     @GetMapping("/activities")
     public List<JsonNode> activities(Authentication user) {
-        return jdbc.query("SELECT id,class_id,activity_type,title,details_json,created_at FROM classroom_activities WHERE owner_id=? ORDER BY created_at DESC,id DESC", (row, i) -> {
+        admin(user);
+        return jdbc.query("SELECT id,class_id,activity_type,title,details_json,created_at FROM classroom_activities ORDER BY created_at DESC,id DESC", (row, i) -> {
             var item = json.createObjectNode().put("id", row.getLong("id")).put("type", row.getString("activity_type"))
                 .put("title", row.getString("title")).put("createdAt", row.getTimestamp("created_at").toLocalDateTime().toString())
                 .set("details", json.readTree(row.getString("details_json")));
             if (row.getObject("class_id") == null) item.putNull("classId");
             else item.put("classId", row.getLong("class_id"));
             return item;
-        }, owner(user));
+        });
     }
 
     @PostMapping("/activities")
@@ -131,13 +138,14 @@ public class ClassroomController {
         if (!details.isObject() || details.toString().length() > 10000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         jdbc.update("INSERT INTO classroom_activities(owner_id,class_id,activity_type,title,details_json) VALUES(?,?,?,?,?)",
             ownerId, classId, type, text(input, "title", 200), json.writeValueAsString(details));
-        return activities(user);
+        return List.of();
     }
 
     @DeleteMapping("/activities/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteActivity(Authentication user, @PathVariable long id) {
-        if (jdbc.update("DELETE FROM classroom_activities WHERE id=? AND owner_id=?", id, owner(user)) == 0)
+        admin(user);
+        if (jdbc.update("DELETE FROM classroom_activities WHERE id=?", id) == 0)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 }

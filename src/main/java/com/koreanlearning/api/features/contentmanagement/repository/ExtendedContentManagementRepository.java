@@ -181,7 +181,7 @@ public class ExtendedContentManagementRepository {
                 FROM blog_articles WHERE status='PUBLISHED' ORDER BY slug
                 """);
             case "tutors" -> query("""
-                SELECT JSON_OBJECT('id',code,'name',display_name,'initials',initials,'credential',credential,
+                SELECT JSON_OBJECT('id',code,'name',display_name,'initials',initials,'credential',credential,'phone',phone,
                   'locations',locations_json,'subjects',subjects_json,'lesson',class_title,'description',class_description,'format',class_format)
                 FROM tutor_profiles WHERE status='PUBLISHED' ORDER BY code
                 """);
@@ -377,11 +377,11 @@ public class ExtendedContentManagementRepository {
 
     private void publishTutor(String id, JsonNode data) {
         jdbc.update("""
-            INSERT INTO tutor_profiles(code,display_name,initials,credential,locations_json,subjects_json,class_title,class_description,class_format,status)
-            VALUES(?,?,?,?,?,?,?,?,?,'PUBLISHED') ON DUPLICATE KEY UPDATE display_name=VALUES(display_name),initials=VALUES(initials),
-              credential=VALUES(credential),locations_json=VALUES(locations_json),subjects_json=VALUES(subjects_json),
+            INSERT INTO tutor_profiles(code,display_name,initials,credential,phone,locations_json,subjects_json,class_title,class_description,class_format,status)
+            VALUES(?,?,?,?,?,?,?,?,?,?,'PUBLISHED') ON DUPLICATE KEY UPDATE display_name=VALUES(display_name),initials=VALUES(initials),
+              credential=VALUES(credential),phone=VALUES(phone),locations_json=VALUES(locations_json),subjects_json=VALUES(subjects_json),
               class_title=VALUES(class_title),class_description=VALUES(class_description),class_format=VALUES(class_format),status='PUBLISHED'
-            """, id, text(data, "name"), text(data, "initials"), text(data, "credential"), json.writeValueAsString(data.path("locations")),
+            """, id, text(data, "name"), text(data, "initials"), text(data, "credential"), text(data, "phone"), json.writeValueAsString(data.path("locations")),
                 json.writeValueAsString(data.path("subjects")), text(data, "lesson"), text(data, "description"), text(data, "format"));
     }
 

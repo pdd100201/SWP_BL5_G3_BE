@@ -6746,6 +6746,7 @@
           "name",
           "initials",
           "credential",
+          "phone",
           "locations",
           "subjects",
           "lesson",
@@ -6764,6 +6765,10 @@
           },
           "credential": {
             "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20
           },
           "locations": {
             "type": "array",

@@ -135,10 +135,11 @@ final class ExtendedContentValidation {
                 date(data);
             }
             case "tutors" -> {
-                fields(data, "name", "initials", "credential", "locations", "subjects", "lesson", "description", "format");
+                fields(data, "name", "initials", "credential", "phone", "locations", "subjects", "lesson", "description", "format");
                 text(data, "name", 100, true);
                 text(data, "initials", 8, false);
                 text(data, "credential", 200, false);
+                text(data, "phone", 20, false);
                 strings(data, "locations", 0, 50, 80);
                 strings(data, "subjects", 0, 50, 80);
                 text(data, "lesson", 200, true);
