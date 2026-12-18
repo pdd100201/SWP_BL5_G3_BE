@@ -26,7 +26,7 @@ public class PronunciationRepository {
     }
     public List<JsonNode> resources(String type) {
         //13. neu type = pronunciation-stage --> return den collections.resources(type) de query DB lay du lieu
-        // return collections.resources(type) nhan danh sach chang ve cho PronunciationServiceImpl.stages(...)
+        //16 return collections.resources(type) nhan danh sach chang ve cho PronunciationServiceImpl.stages(...)
         if (type.equals("pronunciation-stage")) return collections.resources(type);
         if (type.equals("pronunciation-lesson")) {
             List<JsonNode> result = collections.resources(type);

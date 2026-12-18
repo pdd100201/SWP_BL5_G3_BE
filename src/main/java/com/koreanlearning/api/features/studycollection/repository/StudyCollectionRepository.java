@@ -47,7 +47,7 @@ public class StudyCollectionRepository {
     }
 
     //14. queries.query chay SQL va tao danh sach List<JsonNode>.
-    //return switch tra danh sach ra khoi StudyCollectionRepository.resources(...)
+    //15. return switch tra danh sach ra khoi StudyCollectionRepository.resources(...)
     public List<JsonNode> resources(String type) {
         return switch (type) {
             case "pronunciation-stage", "study-collection", "journey-stage" -> queries.query("""
