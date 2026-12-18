@@ -45,6 +45,9 @@ public class StudyCollectionRepository {
     public StudyCollectionRepository(JdbcTemplate jdbc, ObjectMapper json, AccountAccess accounts, JsonJdbc queries) {
         this.jdbc = jdbc; this.json = json; this.accounts = accounts; this.queries = queries;
     }
+
+    //14. queries.query chay SQL va tao danh sach List<JsonNode>.
+    //return switch tra danh sach ra khoi StudyCollectionRepository.resources(...)
     public List<JsonNode> resources(String type) {
         return switch (type) {
             case "pronunciation-stage", "study-collection", "journey-stage" -> queries.query("""
