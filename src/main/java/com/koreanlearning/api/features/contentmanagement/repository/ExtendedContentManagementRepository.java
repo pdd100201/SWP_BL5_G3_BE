@@ -78,7 +78,19 @@ public class ExtendedContentManagementRepository {
             jdbc.update("DELETE li FROM lesson_items li JOIN learning_items i ON i.id=li.item_id WHERE i.code=?", id);
             jdbc.update("DELETE FROM learning_items WHERE code=?", id);
         }
-        if (kind.equals("pronunciation")) hide(kind, id);
+        if (kind.equals("grammar")) {
+            jdbc.update("UPDATE learning_items SET status='HIDDEN' WHERE code=? AND item_type='GRAMMAR'", id);
+        }
+        if (kind.equals("pronunciation")) {
+            // A pronunciation stage owns its lesson, questions/links and the
+            // manually supplied sound rows created during publication. Remove
+            // all revisions so the stage code can be imported again.
+            jdbc.update("DELETE qo FROM question_options qo JOIN questions q ON q.id=qo.question_id JOIN lessons l ON l.id=q.lesson_id WHERE l.code=? AND l.lesson_type='PRONUNCIATION'", id);
+            jdbc.update("DELETE q FROM questions q JOIN lessons l ON l.id=q.lesson_id WHERE l.code=? AND l.lesson_type='PRONUNCIATION'", id);
+            jdbc.update("DELETE li FROM lesson_items li JOIN lessons l ON l.id=li.lesson_id WHERE l.code=? AND l.lesson_type='PRONUNCIATION'", id);
+            jdbc.update("DELETE FROM lessons WHERE code=? AND lesson_type='PRONUNCIATION'", id);
+            jdbc.update("DELETE FROM learning_items WHERE code LIKE CONCAT(?,'-sound-%') AND item_type='SOUND'", id);
+        }
         jdbc.update("DELETE FROM extended_content_management WHERE kind=? AND code=?", kind, id);
     }
 
@@ -96,7 +108,12 @@ public class ExtendedContentManagementRepository {
             default -> "resource_links";
         };
         String column = kind.equals("blog") ? "slug" : "code";
-        return !jdbc.queryForList("SELECT " + column + " FROM " + table + " WHERE " + column + "=? FOR UPDATE", id).isEmpty()
+        String existingSql = kind.equals("pronunciation")
+                ? "SELECT " + column + " FROM " + table + " WHERE " + column + "=? AND lesson_type='PRONUNCIATION' AND status='PUBLISHED' FOR UPDATE"
+                : kind.equals("grammar")
+                ? "SELECT " + column + " FROM " + table + " WHERE " + column + "=? AND item_type='GRAMMAR' AND status='PUBLISHED' FOR UPDATE"
+                : "SELECT " + column + " FROM " + table + " WHERE " + column + "=? FOR UPDATE";
+        return !jdbc.queryForList(existingSql, id).isEmpty()
                 || !jdbc.queryForList("SELECT code FROM extended_content_management WHERE kind=? AND code=?", kind, id).isEmpty();
     }
 
@@ -132,7 +149,8 @@ public class ExtendedContentManagementRepository {
         List<JsonNode> data = switch (kind) {
             case "grammar", "sounds" -> query("""
                 SELECT JSON_OBJECT('code',i.code,'level',COALESCE(i.topik_band,1),'category',COALESCE(i.category,''),
-                  'hangul',i.korean_text,'pattern',COALESCE(i.pattern_text,''),'explanation',COALESCE(i.explanation,''),'guidance',COALESCE(i.explanation,''),
+                  'hangul',i.korean_text,'korean',i.korean_text,'meaning',COALESCE(i.meaning_vi,''),'meaningVi',COALESCE(i.meaning_vi,''),
+                  'pattern',COALESCE(i.pattern_text,''),'explanation',COALESCE(i.explanation,''),'guidance',COALESCE(i.explanation,''),
                   'group',COALESCE(i.category,''),
                   'romanization',COALESCE(i.romanization,''),'audioUrl',i.audio_url,'examples',COALESCE(i.examples_json,JSON_ARRAY()))
                 FROM learning_items i WHERE i.item_type=? AND i.status='PUBLISHED'
@@ -237,12 +255,12 @@ public class ExtendedContentManagementRepository {
         hide(kind, id);
         // New item IDs deliberately start with no item_progress links.
         jdbc.update("""
-            INSERT INTO learning_items(code,revision,item_type,korean_text,topik_band,category,pattern_text,explanation,romanization,audio_url,examples_json,status)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?,'PUBLISHED')
-            """, id, revision, type, text(data, "hangul"), data.path("level").asInt(1),
+            INSERT INTO learning_items(code,revision,item_type,korean_text,meaning_vi,topik_band,category,pattern_text,explanation,romanization,audio_url,examples_json,status)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'PUBLISHED')
+            """, id, revision, type, text(data, "hangul"), kind.equals("sounds") ? text(data, "meaning") : "", data.path("level").asInt(1),
                 kind.equals("sounds") ? text(data, "group") : text(data, "category"),
                 kind.equals("sounds") ? "" : text(data, "pattern"),
-                kind.equals("sounds") ? text(data, "guidance") : text(data, "explanation"),
+                kind.equals("sounds") ? "" : text(data, "explanation"),
                 text(data, "romanization"), nullableText(data, "audioUrl"), json.writeValueAsString(data.path("examples")));
     }
 
@@ -250,7 +268,7 @@ public class ExtendedContentManagementRepository {
         matchingType("lessons", "lesson_type", id, lessonType(kind));
         long collection = collection(kind, data);
         List<Long> sounds = new ArrayList<>();
-        if (kind.equals("pronunciation")) {
+        if (kind.equals("pronunciation") && !data.has("sounds")) {
             // Lock in stable code order, independent of the requested display order.
             Map<String, Long> ids = new TreeMap<>();
             for (JsonNode code : data.path("soundCodes")) ids.put(code.asString(), null);
@@ -263,6 +281,24 @@ public class ExtendedContentManagementRepository {
                 ids.put(code, sound);
             }
             for (JsonNode code : data.path("soundCodes")) sounds.add(ids.get(code.asString()));
+        } else if (kind.equals("pronunciation")) {
+            // Pronunciation stages may own their sounds directly. Materialize
+            // those sounds before linking them to the published lesson.
+            int soundNumber = 0;
+            for (JsonNode sound : data.path("sounds")) {
+                String soundCode = id + "-sound-" + (++soundNumber);
+                int soundRevision = nextRevision("learning_items", soundCode);
+                hide("sounds", soundCode);
+                jdbc.update("""
+                    INSERT INTO learning_items(code,revision,item_type,korean_text,meaning_vi,topik_band,category,pattern_text,explanation,romanization,audio_url,examples_json,status)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'PUBLISHED')
+                    """, soundCode, soundRevision, "SOUND", text(sound, "hangul"), "", 1,
+                        "pronunciation", "", text(sound, "guidance"), text(sound, "romanization"), null,
+                        json.writeValueAsString(json.createArrayNode()));
+                Long soundId = Objects.requireNonNull(jdbc.queryForObject(
+                        "SELECT id FROM learning_items WHERE code=? AND revision=?", Long.class, soundCode, soundRevision));
+                sounds.add(soundId);
+            }
         }
         int revision = nextRevision("lessons", id);
         List<Map<String, Object>> previous = jdbc.queryForList(

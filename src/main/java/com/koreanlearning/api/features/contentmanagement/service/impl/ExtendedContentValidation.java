@@ -19,10 +19,16 @@ final class ExtendedContentValidation {
         switch (kind) {
             case "grammar", "sounds" -> {
                 fields(data, kind.equals("grammar") ? new String[]{"level", "category", "hangul", "pattern", "explanation", "romanization", "audioUrl", "examples"}
-                        : new String[]{"hangul", "group", "romanization", "audioUrl", "guidance"});
+                        : new String[]{"hangul", "group", "meaning", "romanization", "audioUrl", "guidance", "examples"});
                 if (kind.equals("grammar")) number(data, "level", 1, 6);
                 text(data, kind.equals("grammar") ? "category" : "group", 80, kind.equals("sounds"));
                 text(data, "hangul", 500, true);
+                if (kind.equals("sounds")) text(data, "meaning", 20_000, false);
+                if (kind.equals("sounds")) for (JsonNode example : array(data, "examples", 0, 100)) {
+                    fields(example, "korean", "translation");
+                    text(example, "korean", 2000, true);
+                    text(example, "translation", 2000, true);
+                }
                 if (kind.equals("grammar")) {
                     text(data, "pattern", 500, false);
                     text(data, "explanation", 20_000, false);
@@ -38,15 +44,16 @@ final class ExtendedContentValidation {
                 }
             }
             case "pronunciation" -> {
-                fields(data, "title", "collectionCode", "collectionTitle", "soundCodes", "displayOrder", "description");
+                fields(data, "title", "collectionCode", "collectionTitle", "sounds", "displayOrder", "description");
                 text(data, "title", 200, true);
                 text(data, "description", 20_000, false);
                 number(data, "displayOrder", 1, 999);
                 CatalogQuery.code(text(data, "collectionCode", 80, true));
-                var codes = new HashSet<String>();
-                for (JsonNode code : array(data, "soundCodes", 1, 200)) {
-                    require(code.isString(), "Invalid sound code");
-                    require(codes.add(CatalogQuery.code(code.asString())), "Repeated sound code");
+                for (JsonNode sound : array(data, "sounds", 1, 200)) {
+                    require(sound.isObject(), "Invalid pronunciation sound");
+                    text(sound, "hangul", 120, true);
+                    text(sound, "romanization", 120, false);
+                    text(sound, "guidance", 400, false);
                 }
             }
             case "reading" -> {

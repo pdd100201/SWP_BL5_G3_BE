@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.*;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.koreanlearning.api.features.account.api.AccountAccess;
 import com.koreanlearning.api.platform.persistence.JsonJdbc;
@@ -28,8 +29,25 @@ public class PronunciationRepository {
         if (type.equals("pronunciation-lesson")) {
             List<JsonNode> result = collections.resources(type);
             for (JsonNode lesson : result) {
+            JsonNode manualSounds = lesson.path("sounds");
+            if (manualSounds.isArray() && !manualSounds.isEmpty()) {
+                ArrayNode normalized = json.createArrayNode();
+                int index = 1;
+                for (JsonNode sound : manualSounds) {
+                    ObjectNode item = json.createObjectNode();
+                    item.put("code", lesson.path("code").asText() + "-sound-" + index++);
+                    item.put("hangul", sound.path("hangul").asText());
+                    item.put("korean", sound.path("hangul").asText());
+                    item.put("romanization", sound.path("romanization").asText(""));
+                    item.put("guidance", sound.path("guidance").asText(""));
+                    normalized.add(item);
+                }
+                ((ObjectNode) lesson).set("sounds", normalized);
+                continue;
+            }
             var sounds = queries.query("""
-                SELECT JSON_OBJECT('code',i.code,'group',COALESCE(i.category,''),'hangul',i.korean_text,
+                SELECT JSON_OBJECT('code',i.code,'group',COALESCE(i.category,''),'hangul',i.korean_text,'korean',i.korean_text,
+                  'meaning',COALESCE(i.meaning_vi,''),'meaningVi',COALESCE(i.meaning_vi,''),
                   'romanization',COALESCE(i.romanization,''),'audioUrl',COALESCE(i.audio_url,''),
                   'guidance',COALESCE(i.explanation,''))
                 FROM lesson_items li JOIN learning_items i ON i.id=li.item_id
@@ -45,7 +63,8 @@ public class PronunciationRepository {
         return switch (type) {
             case "pronunciation-sound" -> queries.query("""
                 SELECT JSON_OBJECT('code',i.code,'level',i.topik_band,'category',COALESCE(i.category,''),
-                  'group',COALESCE(i.category,''),'title',i.korean_text,'hangul',i.korean_text,
+                  'group',COALESCE(i.category,''),'title',i.korean_text,'hangul',i.korean_text,'korean',i.korean_text,
+                  'meaning',COALESCE(i.meaning_vi,''),'meaningVi',COALESCE(i.meaning_vi,''),
                   'pattern',COALESCE(i.pattern_text,''),'explanation',COALESCE(i.explanation,''),
                   'guidance',COALESCE(i.explanation,''),'romanization',COALESCE(i.romanization,''),
                   'audioUrl',i.audio_url,'examples',COALESCE(i.examples_json,JSON_ARRAY()))
