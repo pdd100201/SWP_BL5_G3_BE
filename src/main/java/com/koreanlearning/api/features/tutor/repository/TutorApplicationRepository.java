@@ -50,7 +50,11 @@ public class TutorApplicationRepository {
             .stream().findFirst().orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
     }
 
-    public void delete(long id) { jdbc.update("DELETE FROM tutor_applications WHERE id=?", id); }
+    @jakarta.transaction.Transactional
+    public void delete(long id) {
+        hidePublishedApplication(id);
+        jdbc.update("DELETE FROM tutor_applications WHERE id=?", id);
+    }
 
     public void update(long id, JsonNode input) {
         jdbc.update("UPDATE tutor_applications SET display_name=?,location=?,subject=?,class_description=?,initials=?,credential=?,phone=?,class_title=?,class_format=?,locations_json=?,subjects_json=? WHERE id=?",
@@ -59,6 +63,7 @@ public class TutorApplicationRepository {
             json.writeValueAsString(input.path("locations")), json.writeValueAsString(input.path("subjects")), id);
     }
 
+    @jakarta.transaction.Transactional
     public void review(long id, String reviewerEmail, String status, String note) {
         long reviewer = accounts.userId(reviewerEmail);
         jdbc.update("UPDATE tutor_applications SET status=?,review_note=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6) WHERE id=?",
@@ -67,7 +72,11 @@ public class TutorApplicationRepository {
             jdbc.update("INSERT INTO tutor_profiles(code,display_name,initials,credential,phone,locations_json,subjects_json,class_title,class_description,class_format,status) " +
                 "SELECT CONCAT('tutor-application-',id),display_name,initials,credential,phone,locations_json,subjects_json,class_title,class_description,class_format,'PUBLISHED' FROM tutor_applications WHERE id=? " +
                 "ON DUPLICATE KEY UPDATE display_name=VALUES(display_name),initials=VALUES(initials),credential=VALUES(credential),phone=VALUES(phone),locations_json=VALUES(locations_json),subjects_json=VALUES(subjects_json),class_title=VALUES(class_title),class_description=VALUES(class_description),class_format=VALUES(class_format),status='PUBLISHED'", id);
-        }
+        } else hidePublishedApplication(id);
+    }
+
+    private void hidePublishedApplication(long id) {
+        jdbc.update("UPDATE tutor_profiles SET status='HIDDEN' WHERE code=CONCAT('tutor-application-',?)", id);
     }
 
     private List<JsonNode> query(String where, Object... args) {

@@ -10,6 +10,12 @@ import tools.jackson.databind.ObjectMapper;
 
 @Repository
 public class TutorRepository {
+    // Also excludes previously published applications that were later rejected or deleted.
+    private static final String VISIBLE_APPLICATIONS = """
+        AND (t.code NOT LIKE 'tutor-application-%' OR EXISTS (
+          SELECT 1 FROM tutor_applications a
+          WHERE t.code=CONCAT('tutor-application-',a.id) AND a.status='APPROVED'))
+        """;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     public TutorRepository(JdbcTemplate jdbc, ObjectMapper json) { this.jdbc = jdbc; this.json = json; }
@@ -17,7 +23,8 @@ public class TutorRepository {
     public List<TutorResponse> tutors(CatalogQuery query, String location, String subject) {
         return jdbc.query("""
             SELECT code,display_name,initials,credential,phone,locations_json,subjects_json,class_title,class_description,class_format
-            FROM tutor_profiles WHERE status='PUBLISHED'
+            FROM tutor_profiles t WHERE t.status='PUBLISHED'
+            """ + VISIBLE_APPLICATIONS + """
               AND CONCAT_WS(' ',display_name,credential,class_title,CAST(subjects_json AS CHAR)) LIKE ? ESCAPE '!'
               AND (?='' OR JSON_CONTAINS(locations_json,JSON_QUOTE(?)))
               AND (?='' OR JSON_CONTAINS(subjects_json,JSON_QUOTE(?)))
@@ -28,8 +35,8 @@ public class TutorRepository {
     public Optional<TutorResponse> tutor(String code) {
         return jdbc.query("""
             SELECT code,display_name,initials,credential,phone,locations_json,subjects_json,class_title,class_description,class_format
-            FROM tutor_profiles WHERE code=? AND status='PUBLISHED'
-            """, this::map, code).stream().findFirst();
+            FROM tutor_profiles t WHERE t.code=? AND t.status='PUBLISHED'
+            """ + VISIBLE_APPLICATIONS, this::map, code).stream().findFirst();
     }
 
     public TutorFiltersResponse filters() {
@@ -40,7 +47,7 @@ public class TutorRepository {
         // Column is an internal constant from filters(), not a client-provided SQL identifier.
         return jdbc.queryForList("SELECT DISTINCT v.value FROM tutor_profiles t JOIN JSON_TABLE(t." + column
             + ", '$[*]' COLUMNS(value VARCHAR(80) PATH '$')) v ON TRUE"
-            + " WHERE t.status='PUBLISHED' AND v.value<>'' ORDER BY v.value", String.class);
+            + " WHERE t.status='PUBLISHED' " + VISIBLE_APPLICATIONS + " AND v.value<>'' ORDER BY v.value", String.class);
     }
 
     private TutorResponse map(ResultSet row, int index) throws SQLException {

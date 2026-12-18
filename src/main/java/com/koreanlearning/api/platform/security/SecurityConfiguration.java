@@ -110,12 +110,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/v1/resources/library", "/api/v1/resources/books",
                                 "/api/v1/resources/podcasts", "/api/v1/blog/articles", "/api/v1/blog/articles/*",
-                                "/api/v1/blog/articles/*/comments",
                                 "/api/v1/tutors", "/api/v1/tutors/filters", "/api/v1/tutors/*", "/api/v1/tutors/*/class").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/blog/articles/*/comments").hasRole("LEARNER")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/blog/articles/*/comments/*/like").hasRole("LEARNER")
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/blog/articles/*/comments/*/like").hasRole("LEARNER")
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/blog/articles/*/comments/*").hasAnyRole("MANAGER", "ADMIN")
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint((request,response,error) -> securityError(response,HttpStatus.UNAUTHORIZED))
                         .accessDeniedHandler((request,response,error) -> securityError(response,HttpStatus.FORBIDDEN)))
