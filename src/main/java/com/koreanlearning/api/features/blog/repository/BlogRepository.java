@@ -7,6 +7,7 @@ import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
 
 @Repository
 public class BlogRepository {
@@ -23,7 +24,7 @@ public class BlogRepository {
             ORDER BY published_at DESC,slug LIMIT ? OFFSET ?
             """, (row, index) -> new BlogSummaryResponse(row.getString("slug"), row.getString("title"),
                 row.getString("category"), row.getString("preview"),
-                List.of(json.readValue(row.getString("cover_json"), String[].class)),
+                cover(row.getString("cover_json")), image(row.getString("cover_json")),
                 row.getObject("published_at", LocalDateTime.class)),
                 query.pattern(), category, category, query.limit(), query.offset());
     }
@@ -38,9 +39,20 @@ public class BlogRepository {
                     : new BlogArticleResponse.Activity(path, row.getString("activity_label"));
                 return new BlogArticleResponse(row.getString("slug"), row.getString("title"),
                     row.getString("category"), row.getString("preview"),
-                    List.of(json.readValue(row.getString("cover_json"), String[].class)),
+                    cover(row.getString("cover_json")), image(row.getString("cover_json")),
                     List.of(json.readValue(row.getString("sections_json"), BlogArticleResponse.Section[].class)),
                     activity, row.getObject("published_at", LocalDateTime.class));
             }, slug).stream().findFirst();
+    }
+
+    private List<String> cover(String value) {
+        JsonNode node = json.readTree(value);
+        JsonNode decorations = node.isObject() ? node.path("decorations") : node;
+        return decorations.isArray() ? Arrays.asList(json.convertValue(decorations, String[].class)) : List.of();
+    }
+
+    private String image(String value) {
+        JsonNode node = json.readTree(value);
+        return node.isObject() ? node.path("imageUrl").asString("") : "";
     }
 }

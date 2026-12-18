@@ -175,7 +175,9 @@ public class ExtendedContentManagementRepository {
                 FROM resource_links WHERE resource_type='PODCAST' AND status='PUBLISHED' ORDER BY code
                 """);
             case "blog" -> query("""
-                SELECT JSON_OBJECT('slug',slug,'title',title,'category',category,'preview',preview,'cover',cover_json,
+                SELECT JSON_OBJECT('slug',slug,'title',title,'category',category,'preview',preview,
+                  'cover',COALESCE(JSON_EXTRACT(cover_json,'$.decorations'),cover_json),
+                  'coverImage',COALESCE(JSON_UNQUOTE(JSON_EXTRACT(cover_json,'$.imageUrl')),''),
                   'sections',sections_json,'activity',IF(activity_path IS NULL OR activity_path='',NULL,JSON_OBJECT('path',activity_path,'label',activity_label)),
                   'publishedAt',DATE_FORMAT(published_at,'%Y-%m-%dT%H:%i:%s.%f'))
                 FROM blog_articles WHERE status='PUBLISHED' ORDER BY slug
@@ -370,7 +372,7 @@ public class ExtendedContentManagementRepository {
             VALUES(?,?,?,?,?,?,?,?,?,'PUBLISHED') ON DUPLICATE KEY UPDATE title=VALUES(title),category=VALUES(category),preview=VALUES(preview),
               cover_json=VALUES(cover_json),sections_json=VALUES(sections_json),activity_path=VALUES(activity_path),
               activity_label=VALUES(activity_label),published_at=VALUES(published_at),status='PUBLISHED'
-            """, id, text(data, "title"), text(data, "category"), text(data, "preview"), json.writeValueAsString(data.path("cover")),
+            """, id, text(data, "title"), text(data, "category"), text(data, "preview"), json.writeValueAsString(json.createObjectNode().put("imageUrl", text(data, "coverImage")).set("decorations", data.path("cover"))),
                 json.writeValueAsString(data.path("sections")), activity.isNull() ? null : text(activity, "path"),
                 activity.isNull() ? null : text(activity, "label"), timestamp(data));
     }
