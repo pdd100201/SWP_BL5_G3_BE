@@ -55,11 +55,15 @@ public class JournalRepository {
             """, userId, date)));
         result.set("quizzes", json.createArrayNode());
         result.set("learnedLetters", json.valueToTree(queries.query("""
-            SELECT JSON_OBJECT('char',JSON_UNQUOTE(JSON_EXTRACT(a.content_snapshot_json,'$.letter')),
-              'xp',SUM(e.xp)) FROM learning_events e JOIN learning_attempts a ON a.id=e.attempt_id
-            WHERE e.user_id=? AND e.activity_date=? AND e.event_type='writing'
-              AND JSON_EXTRACT(a.content_snapshot_json,'$.letter') IS NOT NULL
-            GROUP BY JSON_UNQUOTE(JSON_EXTRACT(a.content_snapshot_json,'$.letter')) ORDER BY MIN(e.occurred_at)
+            SELECT JSON_OBJECT('char',learned.letter,'xp',SUM(learned.xp))
+            FROM (
+              SELECT JSON_UNQUOTE(JSON_EXTRACT(a.content_snapshot_json,'$.letter')) AS letter,
+                e.xp,e.occurred_at
+              FROM learning_events e JOIN learning_attempts a ON a.id=e.attempt_id
+              WHERE e.user_id=? AND e.activity_date=? AND e.event_type='writing'
+                AND JSON_EXTRACT(a.content_snapshot_json,'$.letter') IS NOT NULL
+            ) learned
+            GROUP BY learned.letter ORDER BY MIN(learned.occurred_at)
             """, userId, date)));
         result.set("rewardsEarned", json.valueToTree(queries.query("""
             SELECT JSON_OBJECT('code',r.code,'name',r.title,'type',LOWER(r.reward_type),'unlockedAt',u.unlocked_at)
