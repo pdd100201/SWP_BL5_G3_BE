@@ -76,6 +76,7 @@ public class ExtendedContentManagementRepository {
     public void delete(String kind, String id) {
         if (kind.equals("sounds")) {
             jdbc.update("DELETE li FROM lesson_items li JOIN learning_items i ON i.id=li.item_id WHERE i.code=?", id);
+            jdbc.update("DELETE ip FROM item_progress ip JOIN learning_items i ON i.id=ip.item_id WHERE i.code=?", id);
             jdbc.update("DELETE FROM learning_items WHERE code=?", id);
         }
         if (kind.equals("grammar")) {
@@ -85,6 +86,12 @@ public class ExtendedContentManagementRepository {
             // A pronunciation stage owns its lesson, questions/links and the
             // manually supplied sound rows created during publication. Remove
             // all revisions so the stage code can be imported again.
+            // Learner history points to lessons and items by foreign key. Keep
+            // attempt records, but detach the deleted lesson before removing
+            // its progress and lesson rows.
+            jdbc.update("UPDATE learning_attempts a JOIN lessons l ON l.id=a.lesson_id SET a.lesson_id=NULL WHERE l.code=? AND l.lesson_type='PRONUNCIATION'", id);
+            jdbc.update("DELETE lp FROM lesson_progress lp JOIN lessons l ON l.id=lp.lesson_id WHERE l.code=? AND l.lesson_type='PRONUNCIATION'", id);
+            jdbc.update("DELETE ip FROM item_progress ip JOIN learning_items i ON i.id=ip.item_id WHERE i.code LIKE CONCAT(?,'-sound-%') AND i.item_type='SOUND'", id);
             jdbc.update("DELETE qo FROM question_options qo JOIN questions q ON q.id=qo.question_id JOIN lessons l ON l.id=q.lesson_id WHERE l.code=? AND l.lesson_type='PRONUNCIATION'", id);
             jdbc.update("DELETE q FROM questions q JOIN lessons l ON l.id=q.lesson_id WHERE l.code=? AND l.lesson_type='PRONUNCIATION'", id);
             jdbc.update("DELETE li FROM lesson_items li JOIN lessons l ON l.id=li.lesson_id WHERE l.code=? AND l.lesson_type='PRONUNCIATION'", id);
@@ -148,7 +155,7 @@ public class ExtendedContentManagementRepository {
     private Map<String, JsonNode> published(String kind) {
         List<JsonNode> data = switch (kind) {
             case "grammar", "sounds" -> query("""
-                SELECT JSON_OBJECT('code',i.code,'level',COALESCE(i.topik_band,1),'category',COALESCE(i.category,''),
+                SELECT JSON_OBJECT('code',i.code,'title',i.korean_text,'level',COALESCE(i.topik_band,1),'category',COALESCE(i.category,''),
                   'hangul',i.korean_text,'korean',i.korean_text,'meaning',COALESCE(i.meaning_vi,''),'meaningVi',COALESCE(i.meaning_vi,''),
                   'pattern',COALESCE(i.pattern_text,''),'explanation',COALESCE(i.explanation,''),'guidance',COALESCE(i.explanation,''),
                   'group',COALESCE(i.category,''),
@@ -228,6 +235,13 @@ public class ExtendedContentManagementRepository {
                     SELECT i.code FROM lesson_items li JOIN learning_items i ON i.id=li.item_id
                     WHERE li.lesson_id=? AND i.item_type='SOUND' ORDER BY li.display_order,i.code
                     """, String.class, lessonId)));
+                data.set("sounds", json.valueToTree(query("""
+                    SELECT JSON_OBJECT('hangul',i.korean_text,
+                      'romanization',COALESCE(i.romanization,''),
+                      'guidance',COALESCE(i.explanation,''))
+                    FROM lesson_items li JOIN learning_items i ON i.id=li.item_id
+                    WHERE li.lesson_id=? AND i.item_type='SOUND' ORDER BY li.display_order,i.code
+                    """, lessonId)));
             } else {
                 List<JsonNode> questions = query("""
                     SELECT JSON_OBJECT('questionId',q.id,'prompt',q.prompt,'explanation',COALESCE(q.explanation,''))
