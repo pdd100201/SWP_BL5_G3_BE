@@ -116,9 +116,10 @@ public class ClassroomController {
     @GetMapping("/activities")
     public List<JsonNode> activities(Authentication user) {
         admin(user);
-        return jdbc.query("SELECT id,class_id,activity_type,title,details_json,created_at FROM classroom_activities ORDER BY created_at DESC,id DESC", (row, i) -> {
+        return jdbc.query("SELECT id,class_id,activity_type,title,details_json,created_at FROM classroom_activities WHERE activity_type='MATCH' ORDER BY created_at DESC,id DESC", (row, i) -> {
             var item = json.createObjectNode().put("id", row.getLong("id")).put("type", row.getString("activity_type"))
-                .put("title", row.getString("title")).put("createdAt", row.getTimestamp("created_at").toLocalDateTime().toString())
+                .put("title", row.getString("title")).put("createdAt", row.getObject("created_at", java.time.LocalDateTime.class)
+                    .toInstant(java.time.ZoneOffset.UTC).toString())
                 .set("details", json.readTree(row.getString("details_json")));
             if (row.getObject("class_id") == null) item.putNull("classId");
             else item.put("classId", row.getLong("class_id"));
@@ -131,12 +132,12 @@ public class ClassroomController {
     public List<JsonNode> createActivity(Authentication user, @RequestBody JsonNode input) {
         long ownerId = owner(user);
         String type = text(input, "type", 10);
-        if (!type.equals("MATCH") && !type.equals("TEST")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if (!type.equals("MATCH")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         Long classId = input.path("classId").isNumber() ? input.path("classId").asLong() : null;
         if (classId != null) owned(classId, ownerId);
         JsonNode details = input.path("details");
         if (!details.isObject() || details.toString().length() > 10000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        jdbc.update("INSERT INTO classroom_activities(owner_id,class_id,activity_type,title,details_json) VALUES(?,?,?,?,?)",
+        jdbc.update("INSERT INTO classroom_activities(owner_id,class_id,activity_type,title,details_json,created_at) VALUES(?,?,?,?,?,UTC_TIMESTAMP(6))",
             ownerId, classId, type, text(input, "title", 200), json.writeValueAsString(details));
         return List.of();
     }

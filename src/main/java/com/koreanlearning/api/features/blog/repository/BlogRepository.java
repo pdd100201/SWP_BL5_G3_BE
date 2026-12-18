@@ -17,21 +17,21 @@ public class BlogRepository {
 
     public List<BlogSummaryResponse> articles(CatalogQuery query, String category) {
         return jdbc.query("""
-            SELECT slug,title,category,preview,cover_json,published_at
+            SELECT slug,title,category,preview,cover_json,cover_image_url,published_at
             FROM blog_articles WHERE status='PUBLISHED'
               AND CONCAT_WS(' ',title,category,preview) LIKE ? ESCAPE '!'
               AND (?='' OR category=?)
             ORDER BY published_at DESC,slug LIMIT ? OFFSET ?
             """, (row, index) -> new BlogSummaryResponse(row.getString("slug"), row.getString("title"),
                 row.getString("category"), row.getString("preview"),
-                cover(row.getString("cover_json")), image(row.getString("cover_json")),
+                cover(row.getString("cover_json")), image(row.getString("cover_image_url"), row.getString("cover_json")),
                 row.getObject("published_at", LocalDateTime.class)),
                 query.pattern(), category, category, query.limit(), query.offset());
     }
 
     public Optional<BlogArticleResponse> article(String slug) {
         return jdbc.query("""
-            SELECT slug,title,category,preview,cover_json,sections_json,activity_path,activity_label,published_at
+            SELECT slug,title,category,preview,cover_json,cover_image_url,sections_json,activity_path,activity_label,published_at
             FROM blog_articles WHERE slug=? AND status='PUBLISHED'
             """, (row, index) -> {
                 String path = CatalogQuery.internalPath(row.getString("activity_path"));
@@ -39,7 +39,7 @@ public class BlogRepository {
                     : new BlogArticleResponse.Activity(path, row.getString("activity_label"));
                 return new BlogArticleResponse(row.getString("slug"), row.getString("title"),
                     row.getString("category"), row.getString("preview"),
-                    cover(row.getString("cover_json")), image(row.getString("cover_json")),
+                    cover(row.getString("cover_json")), image(row.getString("cover_image_url"), row.getString("cover_json")),
                     List.of(json.readValue(row.getString("sections_json"), BlogArticleResponse.Section[].class)),
                     activity, row.getObject("published_at", LocalDateTime.class));
             }, slug).stream().findFirst();
@@ -51,7 +51,8 @@ public class BlogRepository {
         return decorations.isArray() ? Arrays.asList(json.convertValue(decorations, String[].class)) : List.of();
     }
 
-    private String image(String value) {
+    private String image(String imageUrl, String value) {
+        if (imageUrl != null && !imageUrl.isBlank()) return imageUrl;
         JsonNode node = json.readTree(value);
         return node.isObject() ? node.path("imageUrl").asString("") : "";
     }

@@ -2,6 +2,14 @@ package com.koreanlearning.api.features.tutor.controller;
 
 import com.koreanlearning.api.features.tutor.repository.TutorApplicationRepository;
 import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.io.IOException;
+import jakarta.transaction.Transactional;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.ContentDisposition;
+import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -12,7 +20,45 @@ import tools.jackson.databind.JsonNode;
 @RequestMapping("/api/v1/tutor-applications")
 public class TutorApplicationController {
     private final TutorApplicationRepository repository;
-    public TutorApplicationController(TutorApplicationRepository repository) { this.repository = repository; }
+    private final ObjectMapper json;
+    public TutorApplicationController(TutorApplicationRepository repository, ObjectMapper json) { this.repository = repository; this.json = json; }
+
+    @PostMapping(value = "/with-certificate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public JsonNode createWithCertificate(Authentication user, @RequestPart("application") String application,
+            @RequestPart("file") MultipartFile file) {
+        requireLearner(user);
+        var certificate = certificateFile(file);
+        JsonNode input;
+        try { input = json.readTree(application); }
+        catch (Exception error) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hồ sơ không hợp lệ"); }
+        JsonNode result = create(user, input);
+        repository.saveCertificate(result.path("id").asLong(), certificate);
+        return repository.mine(user.getName()).get(0);
+    }
+
+    @GetMapping("/management/{id}/certificate")
+    public ResponseEntity<byte[]> certificate(Authentication user, @PathVariable long id) {
+        requireStaff(user);
+        var file = repository.certificate(id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(file.type()))
+            .header("Content-Disposition", ContentDisposition.attachment().filename(file.name(), StandardCharsets.UTF_8).build().toString())
+            .header("Cache-Control", "no-store").header("X-Content-Type-Options", "nosniff").body(file.data());
+    }
+
+    static TutorApplicationRepository.Certificate certificateFile(MultipartFile file) {
+        if (file.isEmpty() || file.getSize() > 5 * 1024 * 1024)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chứng chỉ phải có dung lượng tối đa 5MB");
+        byte[] bytes;
+        try { bytes = file.getBytes(); }
+        catch (IOException error) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không đọc được file"); }
+        String type = bytes.length >= 8 && bytes[0] == (byte) 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G' && bytes[4] == 13 && bytes[5] == 10 && bytes[6] == 26 && bytes[7] == 10 ? "image/png"
+            : bytes.length >= 3 && bytes[0] == (byte) 0xff && bytes[1] == (byte) 0xd8 && bytes[2] == (byte) 0xff ? "image/jpeg" : "";
+        if (type.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ hỗ trợ ảnh PNG hoặc JPEG");
+        String name = file.getOriginalFilename() == null ? "certificate" : file.getOriginalFilename().replaceAll("[\\p{Cntrl}/\\\\]", "_");
+        return new TutorApplicationRepository.Certificate(name.substring(0, Math.min(name.length(), 255)), type, bytes);
+    }
 
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public JsonNode create(Authentication user, @RequestBody JsonNode input) {

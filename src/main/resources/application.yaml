@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   config:
     import:
       - optional:file:./application-local.yaml
@@ -23,7 +27,7 @@ springdoc:
     disable-swagger-default-url: true
 
 cloudinary:
-  cloud-name: ${CLOUDINARY_CLOUD_NAME:}
-  api-key: ${CLOUDINARY_API_KEY:}
-  api-secret: ${CLOUDINARY_API_SECRET:}
+  cloud-name: dan9qz3wt
+  api-key: 775973435762283
+  api-secret: pB29RnuMXY4Adr5zPLf59JOEBEI
 

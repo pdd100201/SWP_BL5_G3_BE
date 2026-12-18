@@ -115,11 +115,12 @@ final class ExtendedContentValidation {
                 date(data);
             }
             case "blog" -> {
-                fields(data, "title", "category", "preview", "cover", "sections", "activity", "publishedAt");
+                fields(data, "title", "category", "preview", "cover", "coverImage", "sections", "activity", "publishedAt");
                 text(data, "title", 200, true);
                 text(data, "category", 80, false);
                 text(data, "preview", 20_000, false);
                 strings(data, "cover", 0, 30, 500);
+                if (data.has("coverImage")) url(data, "coverImage", true);
                 for (JsonNode section : array(data, "sections", 1, 100)) {
                     fields(section, "title", "text");
                     text(section, "title", 200, false);
