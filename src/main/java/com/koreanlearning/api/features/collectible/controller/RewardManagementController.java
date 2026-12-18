@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -72,7 +73,7 @@ public class RewardManagementController {
         requireCompleteWhenPublishing(input);
         int changed = jdbc.update("""
             UPDATE rewards SET title=?,korean_quote=?,description=?,image_url=?,condition_json=?,available_month=?,display_order=?,enabled=?,is_draft=?
-            WHERE id=? AND reward_type IN ('POSTCARD','STICKER')
+            WHERE id=? AND reward_type IN ('BADGE','POSTCARD','STICKER')
             """, text(input, "title", 150), optional(input, "koreanQuote", 150), optional(input, "description", 5000),
                 optional(input, "imageUrl", 1000), condition(input), month(input), order(input),
                 !input.path("draft").asBoolean(false) && input.path("enabled").asBoolean(true), input.path("draft").asBoolean(false), id);
@@ -81,10 +82,10 @@ public class RewardManagementController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     public void delete(@PathVariable long id) {
-        Long unlocked = jdbc.queryForObject("SELECT COUNT(*) FROM user_rewards WHERE reward_id=?", Long.class, id);
-        if (unlocked > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Reward has learner unlocks; disable it instead");
-        int changed = jdbc.update("DELETE FROM rewards WHERE id=? AND reward_type IN ('POSTCARD','STICKER')", id);
+        jdbc.update("DELETE FROM user_rewards WHERE reward_id=?", id);
+        int changed = jdbc.update("DELETE FROM rewards WHERE id=? AND reward_type IN ('BADGE','POSTCARD','STICKER')", id);
         if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
@@ -128,7 +129,7 @@ public class RewardManagementController {
     }
 
     private String type(String value) {
-        if (!value.equals("POSTCARD") && !value.equals("STICKER"))
+        if (!value.equals("BADGE") && !value.equals("POSTCARD") && !value.equals("STICKER"))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid reward type");
         return value;
     }
