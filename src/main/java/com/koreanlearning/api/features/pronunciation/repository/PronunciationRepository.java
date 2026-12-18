@@ -69,9 +69,10 @@ public class PronunciationRepository {
                   'guidance',COALESCE(i.explanation,''),'romanization',COALESCE(i.romanization,''),
                   'audioUrl',i.audio_url,'examples',COALESCE(i.examples_json,JSON_ARRAY()))
                 FROM learning_items i WHERE i.item_type=? AND i.status='PUBLISHED'
+                  AND (? <> 'SOUND' OR i.code NOT LIKE '%-sound-%')
                   AND i.revision=(SELECT MAX(x.revision) FROM learning_items x
                     WHERE x.code=i.code AND x.status='PUBLISHED') ORDER BY i.code
-                """, type.equals("grammar") ? "GRAMMAR" : "SOUND");
+                """, type.equals("grammar") ? "GRAMMAR" : "SOUND", type.equals("grammar") ? "GRAMMAR" : "SOUND");
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         };
     }

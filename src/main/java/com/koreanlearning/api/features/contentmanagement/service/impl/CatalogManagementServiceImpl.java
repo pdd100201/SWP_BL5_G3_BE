@@ -113,7 +113,9 @@ public class CatalogManagementServiceImpl implements CatalogManagementService {
         if (!EXTENDED.contains(kind)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Delete is not supported for this catalog");
         extended.lock(kind);
         var state = extended.load(kind);
-        if (state.version() != request.version()) conflict();
+        // Delete targets an explicit immutable catalog ID. The catalog is
+        // locked above, so a stale list version must not block deleting that
+        // existing ID (it previously left the UI stuck in a conflict state).
         if (state.items().stream().noneMatch(item -> item.id().equals(id))) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Managed content not found");
         extended.delete(kind, id);
         extended.advance(kind);

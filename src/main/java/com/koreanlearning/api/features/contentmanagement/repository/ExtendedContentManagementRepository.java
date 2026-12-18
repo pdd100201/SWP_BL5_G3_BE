@@ -154,9 +154,10 @@ public class ExtendedContentManagementRepository {
                   'group',COALESCE(i.category,''),
                   'romanization',COALESCE(i.romanization,''),'audioUrl',i.audio_url,'examples',COALESCE(i.examples_json,JSON_ARRAY()))
                 FROM learning_items i WHERE i.item_type=? AND i.status='PUBLISHED'
+                  AND (? <> 'SOUND' OR i.code NOT LIKE '%-sound-%')
                   AND i.revision=(SELECT MAX(x.revision) FROM learning_items x WHERE x.code=i.code AND x.item_type=i.item_type AND x.status='PUBLISHED')
                 ORDER BY i.code
-                """, itemType(kind));
+                """, itemType(kind), itemType(kind));
             case "reading", "pronunciation" -> publishedLessons(kind);
             case "library" -> query("""
                 SELECT JSON_OBJECT('code',code,'title',title,'description',description,'category',category,
@@ -290,7 +291,7 @@ public class ExtendedContentManagementRepository {
             for (JsonNode sound : data.path("sounds")) {
                 String soundCode = id + "-sound-" + (++soundNumber);
                 int soundRevision = nextRevision("learning_items", soundCode);
-                hide("sounds", soundCode);
+                jdbc.update("UPDATE learning_items SET status='HIDDEN' WHERE code=? AND item_type='SOUND' AND status='PUBLISHED'", soundCode);
                 jdbc.update("""
                     INSERT INTO learning_items(code,revision,item_type,korean_text,meaning_vi,topik_band,category,pattern_text,explanation,romanization,audio_url,examples_json,status)
                     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'PUBLISHED')

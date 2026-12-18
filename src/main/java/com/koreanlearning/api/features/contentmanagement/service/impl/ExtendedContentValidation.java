@@ -52,8 +52,8 @@ final class ExtendedContentValidation {
                 for (JsonNode sound : array(data, "sounds", 1, 200)) {
                     require(sound.isObject(), "Invalid pronunciation sound");
                     text(sound, "hangul", 120, true);
-                    text(sound, "romanization", 120, false);
-                    text(sound, "guidance", 400, false);
+                    optionalText(sound, "romanization", 120);
+                    optionalText(sound, "guidance", 400);
                 }
             }
             case "reading" -> {
@@ -170,6 +170,12 @@ final class ExtendedContentValidation {
         require(value.isString() && value.asString().length() <= max && (!required || !value.asString().isBlank()), "Invalid " + key);
         require(value.asString().codePoints().noneMatch(c -> c == 0), "Invalid " + key);
         return value.asString();
+    }
+
+    private static String optionalText(JsonNode data, String key, int max) {
+        JsonNode value = data.path(key);
+        if (value.isMissingNode() || value.isNull()) return "";
+        return text(data, key, max, false);
     }
 
     private static JsonNode array(JsonNode data, String key, int min, int max) {
