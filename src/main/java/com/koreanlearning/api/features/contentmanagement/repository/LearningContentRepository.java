@@ -36,6 +36,7 @@ public class LearningContentRepository {
             if (kind.equals("hangul")) {
                 data=json.createObjectNode().put("text",(String)row.get("korean_text"))
                         .put("meaning",Objects.toString(row.get("meaning_vi"),""))
+                        .put("category",Objects.toString(row.get("category"),""))
                         .put("note",Objects.toString(row.get("explanation"),""));
                 JsonNode extra=read(row.get("examples_json"));
                 data.put("word",extra.path("word").asString(""));
@@ -251,9 +252,9 @@ public class LearningContentRepository {
     private void saveHangul(String code,JsonNode data,String status){
         Integer revision=jdbc.queryForObject("SELECT COALESCE(MAX(revision),0)+1 FROM learning_items WHERE code=?",Integer.class,code);
         jdbc.update("""
-            INSERT INTO learning_items(code,revision,item_type,korean_text,meaning_vi,explanation,examples_json,status)
-            VALUES(?,?,'HANGUL',?,?,?,?,?)
-            """,code,revision,data.path("text").asString(),data.path("meaning").asString(),data.path("note").asString(),
+            INSERT INTO learning_items(code,revision,item_type,korean_text,meaning_vi,category,explanation,examples_json,status)
+            VALUES(?,?,'HANGUL',?,?,?,?,?,?)
+            """,code,revision,data.path("text").asString(),data.path("meaning").asString(),data.path("category").asString(),data.path("note").asString(),
                 json.writeValueAsString(json.createObjectNode().put("word",data.path("word").asString()).put("sound",data.path("sound").asString())),status);
         Long id=jdbc.queryForObject("SELECT id FROM learning_items WHERE code=? AND revision=?",Long.class,code,revision);
         jdbc.update("INSERT INTO writing_templates(item_id,strokes_json) VALUES(?,?)",id,json.writeValueAsString(data.path("paths")));
