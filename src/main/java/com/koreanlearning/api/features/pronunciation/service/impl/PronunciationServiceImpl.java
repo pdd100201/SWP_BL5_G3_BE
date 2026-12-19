@@ -30,8 +30,8 @@ public class PronunciationServiceImpl implements PronunciationService {
 
     //12. o day service goi repository.resources("pronunciation-stage") de lay danh sach chang
     // page va size cho biet can tra trang nao va toi da bao nhieu chang
-    //sau khi nhan duoc du lieu, dua data vao ApiData.page de dong goi
-    // tiep theo return dua ket qua ve controller
+    //17 sau khi nhan duoc du lieu, dua data vao ApiData.page de dong goi
+    //18 tiep theo return dua ket qua ve controller
     public JsonNode stages(String user, int page, int size) {
         return ApiData.page(json, repository.resources("pronunciation-stage"), page, size);
     }

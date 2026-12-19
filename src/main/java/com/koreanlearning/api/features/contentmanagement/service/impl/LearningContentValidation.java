@@ -49,6 +49,7 @@ final class LearningContentValidation {
     private static void validateVideo(JsonNode data) {
         text(data, "title", 140);
         text(data, "author", 100);
+        text(data, "level", 80);
         require(text(data, "videoId", 11).matches("[A-Za-z0-9_-]{11}"), "Invalid YouTube ID");
         int end = number(data, "end", 1, 86400);
         int previous = -1;
