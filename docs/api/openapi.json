@@ -4416,7 +4416,7 @@
           "Pronunciation"
         ],
         "summary": "Start Pronunciation Session",
-        "description": "Server validates published lesson and stage prerequisites, pins version. No recording or automatic pronunciation score is claimed.",
+        "description": "Server validates the published lesson. If the learner already completed it, returns their completed session without creating another attempt or awarding XP; otherwise validates prerequisites and starts a new session. No recording or automatic pronunciation score is claimed.",
         "x-implementation-status": "implemented",
         "x-access": "LEARNER",
         "security": [

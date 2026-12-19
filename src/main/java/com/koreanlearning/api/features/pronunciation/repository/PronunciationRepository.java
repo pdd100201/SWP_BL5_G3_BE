@@ -92,4 +92,13 @@ public class PronunciationRepository {
         return Optional.empty();
     }
 
+    public Optional<JsonNode> completedSession(String owner, String lessonCode) {
+        return queries.query("""
+            SELECT content_snapshot_json FROM learning_attempts
+            WHERE user_id=? AND attempt_type='PRONUNCIATION' AND status='COMPLETED'
+              AND JSON_UNQUOTE(JSON_EXTRACT(content_snapshot_json,'$.lessonCode'))=?
+            ORDER BY completed_at DESC, started_at DESC LIMIT 1
+            """, accounts.userId(owner), lessonCode).stream().findFirst();
+    }
+
 }

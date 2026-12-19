@@ -61,6 +61,8 @@ public class PronunciationServiceImpl implements PronunciationService {
         if (!lesson.path("sounds").isArray() || lesson.path("sounds").isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "No published sounds in this lesson");
         }
+        var completed = repository.completedSession(user, code);
+        if (completed.isPresent()) return completed.get();
         String prerequisite = lesson.path("prerequisiteLessonCode").asString("");
         if (!prerequisite.isEmpty() && repository.find(user, "pronunciation-complete", prerequisite).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Complete prerequisite lesson");
