@@ -69,9 +69,12 @@ public class CatalogManagementServiceImpl implements CatalogManagementService {
             ExtendedContentValidation.validate(kind, request.id(), request.data());
             extended.lock(kind);
             var state = extended.load(kind);
+            //kiem tra version va ma trung
             if (state.version() != request.version()) conflict();
             if (extended.reserved(kind, request.id()) || state.items().stream().anyMatch(item -> item.id().equals(request.id()))) throw new ResponseStatusException(HttpStatus.CONFLICT, "Content ID already exists");
+            //goi repository de luu ban nhap
             extended.stage(kind, request.id(), request.data());
+            //goi repository de cap nhat version
             extended.advance(kind);
             return extendedDetail(kind, request.id());
         }
