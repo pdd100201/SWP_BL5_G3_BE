@@ -23,6 +23,7 @@ public class CommunityShadowingRepository {
     }
 
     public List<JsonNode> published() { return rows("s.status=?", "PUBLISHED"); }
+    // Loc theo nguoi gui cho tab video cua ban.
     public List<JsonNode> mine(String email) { return rows("s.owner_id=?", accounts.userId(email)); }
     public List<JsonNode> pending() { return rows("s.status=?", "PENDING_REVIEW"); }
     public List<JsonNode> management() { return rows("1=?", 1); }
@@ -34,6 +35,7 @@ public class CommunityShadowingRepository {
         return mine(email).getFirst();
     }
 
+    // Cap nhat ket qua duyet cua video duoc chon.
     public void review(long id, String email, String status, String note) {
         int changed = jdbc.update("UPDATE community_shadowing_submissions SET status=?,review_note=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6) WHERE id=? AND status='PENDING_REVIEW'",
             status, note == null ? "" : note.trim(), accounts.userId(email), id);

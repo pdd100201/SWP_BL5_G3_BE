@@ -10,12 +10,17 @@ import tools.jackson.databind.JsonNode;
 public class JournalController {
  private final JournalService service;
  public JournalController(JournalService service){this.service=service;}
+ // Lay chu tai khoan tu phien dang nhap. Tham so date chon ngay can thong ke.
  @GetMapping("/daily") public JsonNode daily(Authentication a,@RequestParam String date){return service.daily(owner(a),date);}
  @GetMapping("/week") public JsonNode week(Authentication a,@RequestParam String start){return service.week(owner(a),start);}
+ // Danh sach, tim kiem va loc deu dung chung API nay.
  @GetMapping("/entries") public JsonNode entries(Authentication a,@RequestParam(defaultValue="")String q,@RequestParam(defaultValue="")String month,@RequestParam(defaultValue="")String mood,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.entries(owner(a),q,month,mood,page,size);}
+ // Tao ma UUID o may chu. Co true chon nhanh them moi trong ham save.
  @PostMapping("/entries") @ResponseStatus(org.springframework.http.HttpStatus.CREATED) public JsonNode create(Authentication a,@RequestBody JsonNode body){return service.save(owner(a),UUID.randomUUID().toString(),body,true);}
  @GetMapping("/entries/{entryId}") public JsonNode get(Authentication a,@PathVariable String entryId){return service.get(owner(a),entryId);}
+ // Giu ma tren duong dan va truyen false de cap nhat ghi chu da co.
  @PutMapping("/entries/{entryId}") public JsonNode update(Authentication a,@PathVariable String entryId,@RequestBody JsonNode body){return service.save(owner(a),entryId,body,false);}
+ // Tra 204 khi xoa thanh cong, khong gui lai noi dung ghi chu.
  @DeleteMapping("/entries/{entryId}") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT) public void delete(Authentication a,@PathVariable String entryId){service.delete(owner(a),entryId);}
 
 }

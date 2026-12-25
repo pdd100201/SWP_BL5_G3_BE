@@ -74,10 +74,12 @@ public class LearningAttemptRepository {
         }
         return data;
     }
+    // Chot XP theo ngay cua tai khoan truoc khi luu su kien cho Nhat ky.
     public int activity(String owner, String type, String id, int xp) {
         String zone = accounts.timeZone(owner);
         long userId = accounts.userId(owner);
         LocalDate activityDate = LocalDate.now(ZoneId.of(zone));
+        // Game Box chi tinh diem cho ba luot co XP dau tien trong ngay.
         if ("game-box".equals(type) && xp > 0) {
             // Serialize a learner's daily cap even when different sessions finish concurrently.
             jdbc.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE", Long.class, userId);
@@ -87,6 +89,7 @@ public class LearningAttemptRepository {
                 """, Integer.class, userId, activityDate);
             if (awardedToday != null && awardedToday >= 3) xp = 0;
         }
+        // TOPIK chi tinh diem cho hai luot co XP dau tien trong ngay.
         if ("topik".equals(type) && xp > 0) {
             Integer awardedToday = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM learning_events
@@ -94,6 +97,7 @@ public class LearningAttemptRepository {
                 """, Integer.class, userId, activityDate);
             if (awardedToday != null && awardedToday >= 2) xp = 0;
         }
+        // Sau luot nhan dien co diem dau tien, cac luot sau chi con 30% XP truoc thuong chuoi.
         if ("recognition".equals(type) && xp > 0) {
             Integer repeatedToday = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM learning_events
@@ -102,15 +106,18 @@ public class LearningAttemptRepository {
             if (repeatedToday != null && repeatedToday > 0) xp = (int) Math.round(xp * .3);
         }
         if (xp > 0) {
+            // Dem lui tu hom qua. Chuoi dung khi gap ngay co tong duoi 20 XP hoac khong co hoat dong.
             var qualifiedDays = new java.util.HashSet<>(jdbc.query("""
                 SELECT activity_date FROM learning_events
                 WHERE user_id=? AND activity_date<? GROUP BY activity_date HAVING SUM(xp)>=20
                 """, (row, index) -> row.getDate(1).toLocalDate(), userId, activityDate));
             int streak = 0;
             for (LocalDate cursor = activityDate.minusDays(1); qualifiedDays.contains(cursor); cursor = cursor.minusDays(1)) streak++;
+            // Nhan he so chuoi roi gioi han Game Box o 150 XP moi luot.
             xp = (int) Math.round(xp * XpPolicy.streakMultiplier(streak));
             if ("game-box".equals(type)) xp = Math.min(xp, 150);
         }
+        // Nhat ky cong cot xp theo user_id va activity_date. Neu khong chen duoc dong moi thi tra 0.
         int inserted = jdbc.update("""
             INSERT IGNORE INTO learning_events(user_id,attempt_id,event_type,xp,activity_date,timezone_snapshot)
             VALUES(?,?,?,?,?,?)

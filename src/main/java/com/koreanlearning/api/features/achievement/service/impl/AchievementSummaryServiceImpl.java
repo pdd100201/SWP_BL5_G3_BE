@@ -40,6 +40,7 @@ public class AchievementSummaryServiceImpl implements AchievementSummaryAccess {
         int streak = 0;
         while (days.contains(cursor)) { streak++; cursor = cursor.minusDays(1); }
         long xp = repository.xp(userId);
+        // Dung tong XP de suy ra cap do va danh hieu hien thi tren Hanh trinh.
         int level = XpPolicy.level(xp);
         return json.createObjectNode().put("streakDays", streak).put("bestStreakDays", best)
                 .put("xp", xp).put("level", level).put("levelTitle", XpPolicy.title(level))

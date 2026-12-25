@@ -21,6 +21,7 @@ public class CollectibleService implements CollectibleAccess {
         this.repository = repository; this.json = json; this.summaries = summaries;
     }
 
+    // Lay bo suu tap theo tai khoan va loai truoc khi tra ket qua phan trang.
     public ObjectNode collectibles(String user, String type, int page, int size) {
         JsonNode summary = summaries.summary(user);
         var rows = repository.forUser(user, type).stream().map(original -> {

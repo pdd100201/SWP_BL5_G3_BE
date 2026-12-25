@@ -11,6 +11,7 @@ public class ResourceController {
     private final ResourceService service;
     public ResourceController(ResourceService service) { this.service = service; }
 
+    // Nhan tu khoa va trang can xem cua Thu vien.
     @GetMapping("/library")
     public CatalogPage<LibraryResourceResponse> library(@RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {

@@ -41,6 +41,7 @@ public class CollectibleRepository {
         return Optional.empty();
     }
 
+    // Khi mo bo suu tap, ghi nhan muc du dieu kien roi doc lai trang thai mo khoa. So luot duoc dem tich luy.
     public List<JsonNode> forUser(String owner,String type) {
         String rewardType=switch(type) {
             case "postcard" -> "POSTCARD";

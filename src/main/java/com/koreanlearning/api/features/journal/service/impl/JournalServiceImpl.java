@@ -36,6 +36,7 @@ public class JournalServiceImpl implements JournalService {
                 || !Set.of("", "calm", "happy", "determined", "peaceful", "sad").contains(mood)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid search or pagination");
         }
+        // Dung cung bo loc cho danh sach va tong so ban ghi de phan trang dung.
         var rows = repository.search(user, query.strip(), month, mood, page, size);
         long total = repository.count(user, query.strip(), month, mood);
         ObjectNode result = json.createObjectNode().put("page", page).put("size", size).put("total", total)
@@ -48,10 +49,12 @@ public class JournalServiceImpl implements JournalService {
 
     @Transactional
     public JsonNode save(String user, String id, JsonNode input, boolean create) {
+        // Khi sua, kiem tra ghi chu thuoc tai khoan hien tai truoc khi xu ly form.
         if (!create) get(user, id);
         String title = ApiData.text(input, "title", 150).strip();
         String content = ApiData.text(input, "content", 10000);
         String date = ApiData.text(input, "date", 10);
+        // Cam xuc co the bo trong. Neu nhap thi phai thuoc danh sach ma cho phep.
         String mood = optional(input, "mood", 20);
         if (!Set.of("", "calm", "happy", "determined", "peaceful", "sad").contains(mood))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid mood");

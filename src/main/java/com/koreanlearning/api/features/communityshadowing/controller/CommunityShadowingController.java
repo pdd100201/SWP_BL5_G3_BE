@@ -33,6 +33,7 @@ public class CommunityShadowingController {
 
     @PostMapping("/submissions")
     @ResponseStatus(HttpStatus.CREATED)
+    // Gan video gui duyet voi tai khoan lay tu phien dang nhap.
     public JsonNode submit(Authentication user, @RequestBody JsonNode input) {
         if (input.path("title").asString("").isBlank() || input.path("videoUrl").asString("").isBlank()
                 || !input.path("cues").isArray() || input.path("cues").isEmpty()) {
@@ -42,6 +43,7 @@ public class CommunityShadowingController {
     }
 
     @PostMapping("/{id}/completion")
+    // Ghi nhan luot luyen va XP cho video cong dong da cong bo.
     public JsonNode complete(Authentication user, @PathVariable long id) {
         String owner = ApiData.owner(user);
         repository.requirePublished(id);
@@ -75,6 +77,7 @@ public class CommunityShadowingController {
 
     @PutMapping("/management/{id}/approve")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    // Kiem tra quyen nhan su truoc khi duyet video.
     public void approve(Authentication user, @PathVariable long id) {
         requireStaff(user); repository.review(id, user.getName(), "PUBLISHED", "");
     }
