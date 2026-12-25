@@ -13,6 +13,7 @@ public class ResourceRepository {
 
     // Tim tu khoa tren tieu de, mo ta va nhom tai lieu da cong bo.
     public List<LibraryResourceResponse> library(CatalogQuery query) {
+        // Chi tim tren tai lieu LIBRARY da cong bo. Sap xep them theo ma de thu tu phan trang on dinh.
         return jdbc.query("""
             SELECT code,title,description,category,
               COALESCE(details_json->>'$.path','') path,COALESCE(source_url,'') url

@@ -31,6 +31,7 @@ public class StudyRoomServiceImpl implements StudyRoomService, StudyCollectionAc
                 .filter(row -> section.isEmpty() || section.equals(row.path("section").asString())).toList(), page, size);
     }
 
+    // Tim theo ma trong danh sach co tien do ca nhan, tra 404 neu khong co bo bai phu hop.
     public JsonNode collection(String user, String code) {
         return progress(user).stream().filter(row -> code.equals(row.path("code").asString())).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -42,6 +43,7 @@ public class StudyRoomServiceImpl implements StudyRoomService, StudyCollectionAc
         return ApiData.page(json, lessonsForUser(user, code), page, size);
     }
 
+    // Tai bai hoc mot lan roi nhom theo collectionCode de dem so bai hoan thanh cua tung bo.
     public List<JsonNode> progress(String user) {
         List<JsonNode> lessons = lessonsForUser(user, "");
         return resources("study-collection").stream().map(original -> {
@@ -58,11 +60,14 @@ public class StudyRoomServiceImpl implements StudyRoomService, StudyCollectionAc
         }).toList();
     }
 
+    // Chuyen tai khoan va ma bo bai cho truy van tien do ca nhan.
     public List<JsonNode> lessonsForUser(String user, String collectionCode) {
         return repository.personalLessons(user, collectionCode);
     }
 
+    // Uy quyen cho kho du lieu chon truy van phu hop voi loai tai nguyen.
     public List<JsonNode> resources(String type) { return repository.resources(type); }
+    // Tim tai nguyen theo ca loai va ma truoc khi mo noi dung.
     public JsonNode resource(String type, String code) {
         return resources(type).stream().filter(row -> code.equals(row.path("code").asString())).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

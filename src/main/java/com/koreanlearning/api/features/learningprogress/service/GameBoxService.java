@@ -49,14 +49,17 @@ public class GameBoxService {
     }
 
     @Transactional(readOnly = true)
+    // Lay lai phien cua hoc vien va chi tra du lieu can hien thi.
     public JsonNode get(String user, String id) { return view(attempts.get(user, "game-box", validId(id))); }
 
     @Transactional
+    // Khoa phien truoc khi cham. Neu da nop thi tra ket qua cu de tranh cong XP lan nua.
     public JsonNode complete(String user, String id, JsonNode input) {
         JsonNode attempt = attempts.lock(user, "game-box", validId(id));
         if ("COMPLETED".equals(attempt.path("status").asString())) return attempt.path("result");
         JsonNode answers = input.path("answers");
         ArrayNode items = items(attempt);
+        // Moi cau phai co mot phan tu dap an theo dung thu tu trong de.
         if (!answers.isArray() || answers.size() != items.size())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid game answers");
         int correct = 0;
@@ -82,11 +85,13 @@ public class GameBoxService {
         return result;
     }
 
+    // Kiem tra dinh dang ma phien truoc khi tim luot choi.
     private String validId(String id) {
         try { return UUID.fromString(id).toString(); }
         catch (IllegalArgumentException error) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid session id"); }
     }
 
+    // Chi gui de va lua chon cho nguoi choi. Ket qua chi kem theo khi da hoan thanh.
     private JsonNode view(JsonNode attempt) {
         ObjectNode result = json.createObjectNode().put("id", attempt.path("id").asString())
                 .put("gameId", attempt.path("gameId").asString()).put("difficulty", attempt.path("difficulty").asString())
@@ -100,15 +105,18 @@ public class GameBoxService {
         return result;
     }
 
+    // Ghep am dau va nguyen am, chi noi them am cuoi neu co.
     private String components(String[] item) {
         return item[1] + " + " + item[2] + (item[3].isEmpty() ? "" : " + " + item[3]);
     }
 
+    // Uu tien de luu trong phien. Phien cu thieu de duoc dung lai tu ma phien.
     private ArrayNode items(JsonNode attempt) {
         return attempt.path("items").isArray() ? (ArrayNode) attempt.path("items")
                 : buildLegacyItems(attempt.path("gameId").asString(), attempt.path("id").asString());
     }
 
+    // Tro word_catch can it nhat ba nghia khac nhau de tao lua chon khong trung.
     private ArrayNode buildItems(String game, String id) {
         if (!"word_catch".equals(game)) return buildLegacyItems(game, id);
         var words = new ArrayList<>(vocabulary.publishedWords());
@@ -127,6 +135,7 @@ public class GameBoxService {
         return result;
     }
 
+    // Dung ngan hang cau hoi co san cho tro khac va phien cu.
     private ArrayNode buildLegacyItems(String game, String id) {
         ArrayNode result = json.createArrayNode();
         int index = 0;
@@ -145,6 +154,7 @@ public class GameBoxService {
         return result;
     }
 
+    // Luu dap an cung cau hoi o may chu de doi chieu khi nop bai.
     private void addItem(ArrayNode items, String prompt, String answer, List<String> options) {
         ObjectNode row = items.addObject().put("prompt", prompt).put("answer", answer);
         ArrayNode choices = row.putArray("choices");

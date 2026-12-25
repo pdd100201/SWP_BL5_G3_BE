@@ -21,6 +21,7 @@ public class LearningAttemptRepository {
     public LearningAttemptRepository(JdbcTemplate jdbc, ObjectMapper json, AccountAccess accounts, JsonJdbc queries) {
         this.jdbc = jdbc; this.json = json; this.accounts = accounts; this.queries = queries;
     }
+    // Anh xa ten hoat dong sang loai luot lam bai trong database. Game Box luu duoi loai REVIEW.
     private String attemptType(String type) {
         return switch (type) {
             case "recognition" -> "RECOGNITION";
@@ -36,16 +37,19 @@ public class LearningAttemptRepository {
         };
     }
 
+    // Chi doc noi dung da luu khi chu so huu, ma va loai luot lam bai deu khop.
     public JsonNode get(String owner, String type, String code) {
         return queries.query("SELECT content_snapshot_json FROM learning_attempts WHERE user_id=? AND id=? AND attempt_type=?",
             accounts.userId(owner), code, attemptType(type)).stream().findFirst()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
+    // Khoa dong trong giao dich de hai yeu cau nop bai khong cung xu ly mot luot.
     public JsonNode lock(String owner, String type, String code) {
         return queries.query("SELECT content_snapshot_json FROM learning_attempts WHERE user_id=? AND id=? AND attempt_type=? FOR UPDATE",
             accounts.userId(owner), code, attemptType(type)).stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
     @Transactional
+    // Luu anh chup du lieu cua luot hoc va ket qua neu da cham bai.
     public JsonNode save(String owner, String type, String code, JsonNode data) {
         long uid = accounts.userId(owner);
         switch (type) {
@@ -125,6 +129,7 @@ public class LearningAttemptRepository {
         return inserted == 0 ? 0 : xp;
     }
 
+    // Cap nhat tien do bai hoc tu luot lam bai cua chinh hoc vien.
     public void completeLesson(String owner, String type, String id) {
         jdbc.update("""
             INSERT INTO lesson_progress(user_id,lesson_id,status,last_attempt_id,completed_at)

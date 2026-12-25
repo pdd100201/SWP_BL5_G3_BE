@@ -24,6 +24,7 @@ public class RewardManagementController {
     }
 
     @GetMapping
+    // Loai phan thuong gioi han pham vi dem va truy van cua tung tab.
     public Map<String, Object> list(@RequestParam(defaultValue = "POSTCARD") String type,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         String rewardType = type(type);
@@ -93,11 +94,13 @@ public class RewardManagementController {
         if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
+    // Doc cau hinh dieu kien dang JSON de tra lai cho form sua.
     private JsonNode readCondition(String value) {
         try { return json.readTree(value); }
         catch (Exception error) { throw new IllegalStateException("Invalid stored reward condition", error); }
     }
 
+    // Chi bat buoc du thong tin cong bo khi muc duoc bat va khong con la ban nhap.
     private void requireCompleteWhenPublishing(JsonNode input) {
         if (input.path("draft").asBoolean(false) || !input.path("enabled").asBoolean(true)) return;
         text(input, "koreanQuote", 150);
@@ -107,6 +110,7 @@ public class RewardManagementController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid imageUrl");
     }
 
+    // Dieu kien none co muc tieu 0. Nhiem vu hoc tap can ma hop le va so luot duong.
     private String condition(JsonNode input) {
         JsonNode condition = input.path("condition");
         if (!condition.isObject()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Condition must be a JSON object");
@@ -118,12 +122,14 @@ public class RewardManagementController {
         return json.writeValueAsString(condition);
     }
 
+    // Kiem tra thu tu hien thi khong am truoc khi ghi vao rewards.
     private int order(JsonNode input) {
         int value = input.path("displayOrder").asInt(-1);
         if (value < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid display order");
         return value;
     }
 
+    // Doi thang ap dung thanh ngay dau thang. Bo trong neu khong gioi han thang.
     private LocalDate month(JsonNode input) {
         String value = optional(input, "availableMonth", 7);
         if (value.isBlank()) return null;
@@ -132,18 +138,21 @@ public class RewardManagementController {
         return LocalDate.parse(value + "-01");
     }
 
+    // Gioi han loai duoc quan ly trong ba nhom huy hieu, buu thiep va sticker.
     private String type(String value) {
         if (!value.equals("BADGE") && !value.equals("POSTCARD") && !value.equals("STICKER"))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid reward type");
         return value;
     }
 
+    // Kiem tra truong van ban bat buoc theo do dai cho phep.
     private String text(JsonNode input, String field, int max) {
         String value = optional(input, field, max);
         if (value.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing " + field);
         return value;
     }
 
+    // Doc truong tuy chon va kiem tra do dai neu co gia tri.
     private String optional(JsonNode input, String field, int max) {
         JsonNode node = input.path(field);
         if (!node.isMissingNode() && !node.isNull() && !node.isString())

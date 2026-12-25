@@ -26,9 +26,11 @@ public class CommunityShadowingController {
     }
 
     @GetMapping
+    // Danh sach cong dong chi hien video da cong bo.
     public List<JsonNode> published() { return repository.published(); }
 
     @GetMapping("/mine")
+    // Dung danh tinh tu phien dang nhap de loc bai cua toi.
     public List<JsonNode> mine(Authentication user) { return repository.mine(user.getName()); }
 
     @PostMapping("/submissions")
@@ -55,22 +57,26 @@ public class CommunityShadowingController {
     }
 
     @GetMapping("/management")
+    // Du ten ham la pending, man quan ly lay tat ca trang thai qua management.
     public List<JsonNode> pending(Authentication user) { requireStaff(user); return repository.management(); }
 
     @PutMapping("/management/{id}/unpublish")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    // An video dang cong bo ma van giu bai gui trong he thong.
     public void unpublish(Authentication user, @PathVariable long id) {
         requireStaff(user); repository.setStatus(id, user.getName(), "PUBLISHED", "HIDDEN");
     }
 
     @PutMapping("/management/{id}/reopen")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    // Yeu cau cong bo lai video sau khi kiem tra quyen.
     public void reopen(Authentication user, @PathVariable long id) {
         requireStaff(user); repository.publish(id, user.getName());
     }
 
     @DeleteMapping("/management/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    // Xoa bai gui khoi he thong thay vi chuyen sang trang thai an.
     public void delete(Authentication user, @PathVariable long id) {
         requireStaff(user); repository.delete(id);
     }
@@ -84,10 +90,12 @@ public class CommunityShadowingController {
 
     @PutMapping("/management/{id}/reject")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    // Luu trang thai tu choi cung ghi chu cua nguoi duyet neu co.
     public void reject(Authentication user, @PathVariable long id, @RequestBody(required = false) JsonNode input) {
         requireStaff(user); repository.review(id, user.getName(), "REJECTED", input == null ? "" : input.path("note").asString(""));
     }
 
+    // Chi tai khoan Manager hoac Admin moi duoc xu ly hang doi duyet.
     private void requireStaff(Authentication user) {
         if (user == null || user.getAuthorities().stream().noneMatch(a ->
                 a.getAuthority().equals("ROLE_MANAGER") || a.getAuthority().equals("ROLE_ADMIN"))) {

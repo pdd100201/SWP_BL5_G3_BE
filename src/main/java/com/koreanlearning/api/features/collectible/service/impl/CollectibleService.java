@@ -23,6 +23,7 @@ public class CollectibleService implements CollectibleAccess {
 
     // Lay bo suu tap theo tai khoan va loai truoc khi tra ket qua phan trang.
     public ObjectNode collectibles(String user, String type, int page, int size) {
+        // Ghep trang thai mo khoa voi so lieu thanh tich de tinh tien do cua tung the.
         JsonNode summary = summaries.summary(user);
         var rows = repository.forUser(user, type).stream().map(original -> {
             ObjectNode item = (ObjectNode) original.deepCopy();

@@ -26,14 +26,17 @@ public class ShadowingController {
     }
 
     @GetMapping
+    // Chi tra video bai hoc da cong bo cho man luyen noi.
     public List<JsonNode> list() {
         return service.published("shadowing");
     }
 
     @GetMapping("/{code}")
+    // Tra du lieu bai hoc theo ma video tren duong dan.
     public JsonNode detail(@PathVariable String code) { return shadowing.lesson(code); }
 
     @GetMapping(value = "/{code}/script", produces = "text/plain;charset=UTF-8")
+    // Gui phu de duoi dang tep van ban UTF-8 de giu nguyen chu Han.
     public ResponseEntity<String> script(@PathVariable String code) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("text/plain;charset=UTF-8"))
                 .header("Content-Disposition", "attachment; filename=\"shadowing-script.txt\"")
@@ -41,17 +44,20 @@ public class ShadowingController {
     }
 
     @PostMapping("/{code}/completion")
+    // Lay nguoi hoc tu phien dang nhap va chuyen diem sang dich vu kiem tra.
     public JsonNode complete(Authentication user, @PathVariable String code, @RequestBody JsonNode body) {
         return shadowing.complete(com.koreanlearning.api.shared.api.ApiData.owner(user), code, body);
     }
 
     @GetMapping("/management")
+    // Kiem tra quyen doc truoc khi tra phien ban danh muc quan ly.
     public Snapshot management(Authentication user) {
         access.requireRead(user, "shadowing");
         return service.read("shadowing");
     }
 
     @PutMapping("/management/{id}")
+    // Kiem tra quyen ghi truoc khi thay doi video trong danh muc.
     public Snapshot update(@PathVariable String id, @Valid @RequestBody Mutation request, Authentication user) {
         access.requireWrite(user, "shadowing");
         return service.mutate("shadowing", id, request);

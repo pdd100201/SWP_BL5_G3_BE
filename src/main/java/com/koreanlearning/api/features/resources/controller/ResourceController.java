@@ -15,6 +15,7 @@ public class ResourceController {
     @GetMapping("/library")
     public CatalogPage<LibraryResourceResponse> library(@RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        // Chuyen tu khoa va chi so trang tu thanh tim kiem Thu vien xuong dich vu.
         return service.library(q, page, size);
     }
 

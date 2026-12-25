@@ -48,6 +48,7 @@ public class StudyCollectionRepository {
 
     //14. queries.query chay SQL va tao danh sach List<JsonNode>.
     //15. return switch tra danh sach ra khoi StudyCollectionRepository.resources(...)
+    // Tach truy van danh sach bo bai khoi truy van bai hoc theo loai tai nguyen.
     public List<JsonNode> resources(String type) {
         return switch (type) {
             case "pronunciation-stage", "study-collection", "journey-stage" -> queries.query("""
@@ -62,6 +63,7 @@ public class StudyCollectionRepository {
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown collection type");
         };
     }
+    // Chi lay phien ban bai hoc da cong bo moi nhat cua moi ma bai.
     private List<JsonNode> lessons(String type) {
         List<JsonNode> result = queries.query("""
             SELECT JSON_OBJECT('code',l.code,'title',l.title,'collectionCode',c.code,'stageCode',c.code,

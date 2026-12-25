@@ -22,12 +22,16 @@ public class CommunityShadowingRepository {
         this.json = json;
     }
 
+    // Loc theo trang thai PUBLISHED truoc khi tra danh sach cho cong dong.
     public List<JsonNode> published() { return rows("s.status=?", "PUBLISHED"); }
     // Loc theo nguoi gui cho tab video cua ban.
     public List<JsonNode> mine(String email) { return rows("s.owner_id=?", accounts.userId(email)); }
+    // Chi lay bai cho duyet khi can xu ly rieng hang doi.
     public List<JsonNode> pending() { return rows("s.status=?", "PENDING_REVIEW"); }
+    // Man quan ly can ca bai da an va da duyet nen khong loc theo trang thai.
     public List<JsonNode> management() { return rows("1=?", 1); }
 
+    // Gan ma chu bai gui va luu cac moc phu de cung duong dan video.
     public JsonNode create(String email, JsonNode input) {
         jdbc.update("INSERT INTO community_shadowing_submissions(owner_id,title,video_url,cues_json) VALUES(?,?,?,?)",
             accounts.userId(email), input.path("title").asString().trim(), input.path("videoUrl").asString().trim(),
@@ -42,27 +46,32 @@ public class CommunityShadowingRepository {
         if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Submission is no longer pending");
     }
 
+    // Rang buoc trang thai cu trong cau UPDATE de tranh ghi de thay doi vua xay ra.
     public void setStatus(long id, String email, String from, String to) {
         int changed = jdbc.update("UPDATE community_shadowing_submissions SET status=?,review_note='',reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6) WHERE id=? AND status=?",
             to, accounts.userId(email), id, from);
         if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Submission status changed or not found");
     }
 
+    // Khi cong bo lai, cap nhat thong tin nguoi thuc hien tren bai gui.
     public void publish(long id, String email) {
         int changed = jdbc.update("UPDATE community_shadowing_submissions SET status='PUBLISHED',review_note='',reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6) WHERE id=? AND status IN ('HIDDEN','REJECTED')",
             accounts.userId(email), id);
         if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Submission status changed or not found");
     }
 
+    // Xoa ban ghi theo ma bai gui da chon tren man quan ly.
     public void delete(long id) {
         jdbc.update("DELETE FROM community_shadowing_submissions WHERE id=?", id);
     }
 
+    // Kiem tra video van cong khai truoc khi ghi nhan hoan thanh.
     public void requirePublished(long id) {
         Integer found = jdbc.queryForObject("SELECT COUNT(*) FROM community_shadowing_submissions WHERE id=? AND status='PUBLISHED'", Integer.class, id);
         if (found == null || found == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Published community video not found");
     }
 
+    // Dung chung truy van lay thong tin bai gui, chi doi dieu kien loc theo man hinh.
     private List<JsonNode> rows(String condition, Object parameter) {
         return jdbc.query("""
             SELECT s.id,s.title,s.video_url,s.cues_json,s.status,s.review_note,

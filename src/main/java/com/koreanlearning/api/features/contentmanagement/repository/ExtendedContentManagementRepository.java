@@ -166,6 +166,7 @@ public class ExtendedContentManagementRepository {
                 ORDER BY i.code
                 """, itemType(kind), itemType(kind));
             case "reading", "pronunciation" -> publishedLessons(kind);
+            // Doc tai lieu da cong bo de ghep voi ban nhap tren trang quan ly Thu vien.
             case "library" -> query("""
                 SELECT JSON_OBJECT('code',code,'title',title,'description',description,'category',category,
                   'path',COALESCE(details_json->>'$.path',''),'url',COALESCE(source_url,''))
@@ -363,6 +364,7 @@ public class ExtendedContentManagementRepository {
         return ((Number) rows.getFirst().get("id")).longValue();
     }
 
+    // Khi cong bo, luu duong dan noi bo trong details_json va lien ket ngoai trong source_url.
     private void publishResource(String kind, String id, JsonNode data) {
         matchingType("resource_links", "resource_type", id, resourceType(kind));
         ObjectNode details = json.createObjectNode();
@@ -372,6 +374,7 @@ public class ExtendedContentManagementRepository {
             default -> List.of("channel", "platform", "videoId");
         };
         for (String field : fields) details.put(field, text(data, field));
+        // Them moi hoac cap nhat tai lieu cung ma va dat trang thai PUBLISHED.
         jdbc.update("""
             INSERT INTO resource_links(code,resource_type,title,description,category,source_url,details_json,published_at,status)
             VALUES(?,?,?,?,?,?,?,?,'PUBLISHED') ON DUPLICATE KEY UPDATE title=VALUES(title),description=VALUES(description),

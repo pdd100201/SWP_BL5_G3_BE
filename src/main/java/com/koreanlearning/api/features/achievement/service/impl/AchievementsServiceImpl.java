@@ -38,8 +38,10 @@ public class AchievementsServiceImpl implements AchievementsService {
         this.accounts = accounts; this.repository = repository; this.attempts = attempts;
     }
 
+    // Dung chung ket qua tong hop de cac man hinh hien cung so XP va chuoi ngay.
     public JsonNode summary(String user) { return summary.summary(user); }
 
+    // Bo qua nhom rong. Nhom chua xong dau tien la chang hien tai, cac nhom chua xong sau do la chang sap toi.
     public JsonNode journey(String user, Integer level, int page, int size) {
         if (level != null && (level < 1 || level > 6)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var stages = new ArrayList<JsonNode>();
@@ -55,6 +57,7 @@ public class AchievementsServiceImpl implements AchievementsService {
         return ApiData.page(json, stages, page, size);
     }
 
+    // Dung cung co che mo khoa bo suu tap nhung chi lay loai huy hieu.
     public JsonNode badges(String user, int page, int size) {
         return collectibles.collectibles(user, "achievement-badge", page, size);
     }
@@ -73,6 +76,7 @@ public class AchievementsServiceImpl implements AchievementsService {
     }
 
     @Transactional
+    // Kiem tra lai nhiem vu tai may chu thay vi tin trang thai nut nhan XP tren giao dien.
     public JsonNode claimDailyQuest(String user) {
         JsonNode quest = dailyQuest(user);
         // Chan nhan som va nhan lai. Ma luot thuong duoc tao tu tai khoan va ngay.
@@ -87,6 +91,7 @@ public class AchievementsServiceImpl implements AchievementsService {
         return json.createObjectNode().put("claimed", true).put("xp", 30).put("date", day.toString());
     }
 
+    // Them trang thai cua tung muc tieu vao danh sach de kiem tra ca nhom.
     private void addGoal(tools.jackson.databind.node.ArrayNode goals, String code, String title, boolean completed) {
         goals.addObject().put("code", code).put("title", title).put("completed", completed);
     }

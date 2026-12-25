@@ -17,6 +17,7 @@ public class ResourceServiceImpl implements ResourceService {
     // Chuan hoa tham so tim kiem truoc khi truy van tai lieu.
     public CatalogPage<LibraryResourceResponse> library(String keyword, int page, int size) {
         CatalogQuery query = new CatalogQuery(keyword, page, size);
+        // Chuyen ket qua truy van thanh trang du lieu kem hasNext cho nut Trang sau.
         return CatalogPage.from(repository.library(query), query);
     }
 

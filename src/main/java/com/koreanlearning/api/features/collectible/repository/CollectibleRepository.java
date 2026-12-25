@@ -20,6 +20,7 @@ public class CollectibleRepository {
     public CollectibleRepository(JdbcTemplate jdbc, ObjectMapper json, AccountAccess accounts, JsonJdbc queries) {
         this.jdbc = jdbc; this.json = json; this.accounts = accounts; this.queries = queries;
     }
+    // Lay cac muc da bat va cong bo theo loai, uu tien thu tu quan tri vien da dat.
     public List<JsonNode> resources(String type) {
         return switch (type) {
             case "postcard", "sticker", "achievement-badge" -> queries.query("""
@@ -32,6 +33,7 @@ public class CollectibleRepository {
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         };
     }
+    // Kiem tra hoc vien da mo khoa ma phan thuong nay hay chua.
     public Optional<JsonNode> find(String owner, String type, String code) {
         long uid = accounts.userId(owner);
         if (Set.of("earned-badge", "postcard", "sticker").contains(type)) return queries.query("""

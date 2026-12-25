@@ -12,6 +12,7 @@ public class PublishedGameBoxVocabulary implements GameBoxVocabulary {
     public PublishedGameBoxVocabulary(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     @Override
+    // Chi lay ban cong bo moi nhat cua moi ma tu co nghia tieng Viet, toi da 100 tu.
     public List<Word> publishedWords() {
         return jdbc.query("""
             SELECT i.korean_text, i.meaning_vi FROM learning_items i

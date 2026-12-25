@@ -11,5 +11,6 @@ public class CollectibleController {
  public CollectibleController(CollectibleAccess service) { this.service=service; }
  // Hai tab dung chung dich vu, chi khac loai phan thuong truyen vao.
  @GetMapping("/postcards") public JsonNode postcards(Authentication a,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.collectibles(owner(a),"postcard",page,size);}
+ // Tab sticker dung chung phan trang voi buu thiep nhung chi truy van loai sticker.
  @GetMapping("/stickers") public JsonNode stickers(Authentication a,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.collectibles(owner(a),"sticker",page,size);}
 }

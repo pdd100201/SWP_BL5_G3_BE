@@ -20,11 +20,13 @@ public class GameBoxController {
     }
 
     @GetMapping("/{id}")
+    // Khoi phuc phien theo ma va tai khoan hien tai.
     public JsonNode get(Authentication user, @PathVariable String id) {
         return games.get(owner(user), id);
     }
 
     @PostMapping("/{id}/complete")
+    // Chuyen dap an cho dich vu cham diem, khong nhan so XP tu trinh duyet.
     public JsonNode complete(Authentication user, @PathVariable String id, @RequestBody JsonNode input) {
         return games.complete(owner(user), id, input);
     }

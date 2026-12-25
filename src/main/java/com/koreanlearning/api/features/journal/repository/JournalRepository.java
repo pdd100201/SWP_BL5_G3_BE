@@ -40,6 +40,7 @@ public class JournalRepository {
             """, accounts.userId(owner), query, query, query, month, month, mood, mood, size, (long) page * size);
     }
 
+    // Doi tai khoan sang user_id mot lan de dung cho cac thong ke trong ngay.
     public ObjectNode daily(String owner, String date, ObjectMapper json) {
         long userId = accounts.userId(owner);
         ObjectNode result = json.createObjectNode().put("date", date).put("dailyGoalXp", 150);
@@ -102,6 +103,7 @@ public class JournalRepository {
         return result;
     }
 
+    // Tong hop su kien tu ngay bat dau den het ngay thu bay.
     public ObjectNode week(String owner, String start, ObjectMapper json) {
         long userId = accounts.userId(owner);
         ObjectNode result = json.createObjectNode().put("start", start);
@@ -113,6 +115,7 @@ public class JournalRepository {
         return result;
     }
 
+    // Dem voi cung dieu kien nhu search nhung khong gioi han so dong cua mot trang.
     public long count(String owner, String query, String month, String mood) {
         return jdbc.queryForObject("""
             SELECT COUNT(*) FROM journal_entries
@@ -122,21 +125,25 @@ public class JournalRepository {
             """, Long.class, accounts.userId(owner), query, query, query, month, month, mood, mood);
     }
 
+    // Lay toan bo ghi chu cua chu tai khoan theo lan sua gan nhat.
     public List<JsonNode> documents(String owner, String type) {
         requireJournal(type);
         return queries.query(SELECT_ENTRY + " WHERE user_id=? ORDER BY updated_at DESC,id", accounts.userId(owner));
     }
 
+    // Kiem tra dong thoi ma ghi chu va chu so huu. Khong khop thi tra 404.
     public JsonNode get(String owner, String type, String id) {
         requireJournal(type);
         return queries.query(SELECT_ENTRY + " WHERE user_id=? AND id=?", accounts.userId(owner), id).stream()
                 .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
+    // Loi goi khong truyen co create mac dinh di vao nhanh cap nhat.
     public JsonNode save(String owner, String type, String id, JsonNode data) {
         return save(owner, type, id, data, false);
     }
 
+    // Dung ma tai khoan tu phien thay vi nhan user_id tu du lieu form.
     public JsonNode save(String owner, String type, String id, JsonNode data, boolean create) {
         requireJournal(type);
         long userId = accounts.userId(owner);
@@ -166,6 +173,7 @@ public class JournalRepository {
         }
     }
 
+    // Tu choi loai tai lieu khac truoc khi truy cap bang journal_entries.
     private void requireJournal(String type) {
         if (!"journal".equals(type)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }
