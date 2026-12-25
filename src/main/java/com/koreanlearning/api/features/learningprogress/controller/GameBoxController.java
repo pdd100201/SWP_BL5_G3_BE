@@ -14,7 +14,7 @@ public class GameBoxController {
     public GameBoxController(GameBoxService games) { this.games = games; }
 
     @PostMapping
-    // Tao phien cho tai khoan dang nhap.
+    // Game Box > Bat dau: Tao phien cho tai khoan dang nhap.
     public JsonNode start(Authentication user, @RequestBody JsonNode input) {
         return games.start(owner(user), input);
     }
@@ -26,7 +26,7 @@ public class GameBoxController {
     }
 
     @PostMapping("/{id}/complete")
-    // Chuyen dap an cho dich vu cham diem, khong nhan so XP tu trinh duyet.
+    // Hoan thanh van choi: Chuyen dap an cho dich vu cham diem, khong nhan so XP tu trinh duyet.
     public JsonNode complete(Authentication user, @PathVariable String id, @RequestBody JsonNode input) {
         return games.complete(owner(user), id, input);
     }

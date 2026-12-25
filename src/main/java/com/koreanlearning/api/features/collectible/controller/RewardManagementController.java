@@ -24,7 +24,7 @@ public class RewardManagementController {
     }
 
     @GetMapping
-    // Loai phan thuong gioi han pham vi dem va truy van cua tung tab.
+    // Quan ly bo suu tap > Huy hieu / Buu thiep / Sticker: Loai phan thuong gioi han pham vi dem va truy van cua tung tab.
     public Map<String, Object> list(@RequestParam(defaultValue = "POSTCARD") String type,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         String rewardType = type(type);
@@ -52,7 +52,7 @@ public class RewardManagementController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    // Kiem tra ma va du lieu cong bo truoc khi them vao rewards.
+    // Them huy hieu / Them buu thiep / Them sticker / Nhap Excel: Kiem tra ma va du lieu cong bo truoc khi them vao rewards.
     public Map<String, String> create(@RequestBody JsonNode input) {
         String code = text(input, "code", 80);
         if (!code.matches("[a-z0-9][a-z0-9_-]*")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid code");
@@ -72,7 +72,7 @@ public class RewardManagementController {
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    // Cap nhat noi dung va trang thai, giu nguyen ma va loai phan thuong.
+    // Sua / Bat / Tat / Cong bo: Cap nhat noi dung va trang thai, giu nguyen ma va loai phan thuong.
     public void update(@PathVariable long id, @RequestBody JsonNode input) {
         requireCompleteWhenPublishing(input);
         int changed = jdbc.update("""
@@ -87,7 +87,7 @@ public class RewardManagementController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    // Xoa lich su mo khoa cua tat ca hoc vien truoc khi xoa phan thuong trong cung giao dich.
+    // Quan ly bo suu tap > Xoa / Xoa da chon: Xoa lich su mo khoa cua tat ca hoc vien truoc khi xoa phan thuong trong cung giao dich.
     public void delete(@PathVariable long id) {
         jdbc.update("DELETE FROM user_rewards WHERE reward_id=?", id);
         int changed = jdbc.update("DELETE FROM rewards WHERE id=? AND reward_type IN ('BADGE','POSTCARD','STICKER')", id);
@@ -100,7 +100,7 @@ public class RewardManagementController {
         catch (Exception error) { throw new IllegalStateException("Invalid stored reward condition", error); }
     }
 
-    // Chi bat buoc du thong tin cong bo khi muc duoc bat va khong con la ban nhap.
+    // Luu ban nhap / Cong bo: Chi bat buoc du thong tin cong bo khi muc duoc bat va khong con la ban nhap.
     private void requireCompleteWhenPublishing(JsonNode input) {
         if (input.path("draft").asBoolean(false) || !input.path("enabled").asBoolean(true)) return;
         text(input, "koreanQuote", 150);
@@ -110,7 +110,7 @@ public class RewardManagementController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid imageUrl");
     }
 
-    // Dieu kien none co muc tieu 0. Nhiem vu hoc tap can ma hop le va so luot duong.
+    // Hoc vien can lam gi? / Can hoan thanh bao nhieu luot?: Dieu kien none co muc tieu 0. Nhiem vu hoc tap can ma hop le va so luot duong.
     private String condition(JsonNode input) {
         JsonNode condition = input.path("condition");
         if (!condition.isObject()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Condition must be a JSON object");
@@ -129,7 +129,7 @@ public class RewardManagementController {
         return value;
     }
 
-    // Doi thang ap dung thanh ngay dau thang. Bo trong neu khong gioi han thang.
+    // Thang ap dung: Doi thang ap dung thanh ngay dau thang. Bo trong neu khong gioi han thang.
     private LocalDate month(JsonNode input) {
         String value = optional(input, "availableMonth", 7);
         if (value.isBlank()) return null;

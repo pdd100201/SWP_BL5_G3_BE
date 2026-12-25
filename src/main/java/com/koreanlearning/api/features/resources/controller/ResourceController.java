@@ -13,6 +13,7 @@ public class ResourceController {
 
     // Nhan tu khoa va trang can xem cua Thu vien.
     @GetMapping("/library")
+    // Thu vien > Tim theo ten, mo ta hoac chu de: nhan q, page va size tu trang hoc vien.
     public CatalogPage<LibraryResourceResponse> library(@RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         // Chuyen tu khoa va chi so trang tu thanh tim kiem Thu vien xuong dich vu.

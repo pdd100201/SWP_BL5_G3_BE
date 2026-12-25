@@ -21,7 +21,7 @@ public class StudyRoomServiceImpl implements StudyRoomService, StudyCollectionAc
     private final ObjectMapper json;
     public StudyRoomServiceImpl(StudyCollectionRepository repository, ObjectMapper json) { this.repository = repository; this.json = json; }
 
-    // Loc cac bo bai theo nhom truoc khi tra trang ket qua.
+    // Goc hoc > Phat am / Giao trinh Han ngu / Luyen TOPIK / Doc hieu: Loc cac bo bai theo nhom truoc khi tra trang ket qua.
     public JsonNode collections(String user, String section, int page, int size) {
         if (!section.isEmpty() && !Set.of("PRONUNCIATION", "TEXTBOOK", "TOPIK", "READING").contains(section)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid study section");
@@ -43,7 +43,7 @@ public class StudyRoomServiceImpl implements StudyRoomService, StudyCollectionAc
         return ApiData.page(json, lessonsForUser(user, code), page, size);
     }
 
-    // Tai bai hoc mot lan roi nhom theo collectionCode de dem so bai hoan thanh cua tung bo.
+    // Goc hoc > Tien do: Tai bai hoc mot lan roi nhom theo collectionCode de dem so bai hoan thanh cua tung bo.
     public List<JsonNode> progress(String user) {
         List<JsonNode> lessons = lessonsForUser(user, "");
         return resources("study-collection").stream().map(original -> {

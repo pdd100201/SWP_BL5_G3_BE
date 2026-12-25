@@ -48,7 +48,7 @@ public class StudyCollectionRepository {
 
     //14. queries.query chay SQL va tao danh sach List<JsonNode>.
     //15. return switch tra danh sach ra khoi StudyCollectionRepository.resources(...)
-    // Tach truy van danh sach bo bai khoi truy van bai hoc theo loai tai nguyen.
+    // Goc hoc > Ban hoc: Tach truy van danh sach bo bai khoi truy van bai hoc theo loai tai nguyen.
     public List<JsonNode> resources(String type) {
         return switch (type) {
             case "pronunciation-stage", "study-collection", "journey-stage" -> queries.query("""
@@ -82,7 +82,7 @@ public class StudyCollectionRepository {
         return result;
     }
 
-    // Ghep bai da cong bo voi tien do va luot lam bai cua dung hoc vien.
+    // Goc hoc > Tien do / Chua hoc: Ghep bai da cong bo voi tien do va luot lam bai cua dung hoc vien.
     public List<JsonNode> personalLessons(String user,String collectionCode) {
         long userId=accounts.userId(user);
         return queries.query("""

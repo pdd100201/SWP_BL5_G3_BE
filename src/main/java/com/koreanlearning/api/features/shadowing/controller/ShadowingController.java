@@ -36,7 +36,7 @@ public class ShadowingController {
     public JsonNode detail(@PathVariable String code) { return shadowing.lesson(code); }
 
     @GetMapping(value = "/{code}/script", produces = "text/plain;charset=UTF-8")
-    // Gui phu de duoi dang tep van ban UTF-8 de giu nguyen chu Han.
+    // Tai loi luyen: Gui phu de duoi dang tep van ban UTF-8 de giu nguyen chu Han.
     public ResponseEntity<String> script(@PathVariable String code) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("text/plain;charset=UTF-8"))
                 .header("Content-Disposition", "attachment; filename=\"shadowing-script.txt\"")
@@ -44,7 +44,7 @@ public class ShadowingController {
     }
 
     @PostMapping("/{code}/completion")
-    // Lay nguoi hoc tu phien dang nhap va chuyen diem sang dich vu kiem tra.
+    // Danh dau da luyen xong: Lay nguoi hoc tu phien dang nhap va chuyen diem sang dich vu kiem tra.
     public JsonNode complete(Authentication user, @PathVariable String code, @RequestBody JsonNode body) {
         return shadowing.complete(com.koreanlearning.api.shared.api.ApiData.owner(user), code, body);
     }

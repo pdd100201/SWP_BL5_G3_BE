@@ -23,7 +23,7 @@ public class AchievementSummaryServiceImpl implements AchievementSummaryAccess {
         this.accounts = accounts; this.repository = repository; this.json = json;
     }
 
-    // Tinh chuoi ngay theo mui gio cua hoc vien de xac dinh dung moc hom nay.
+    // Hanh trinh > Chuoi ngay hoc: Tinh chuoi ngay theo mui gio cua hoc vien de xac dinh dung moc hom nay.
     public JsonNode summary(String user) {
         long userId = accounts.userId(user);
         String zone = accounts.timeZone(user);
@@ -31,7 +31,7 @@ public class AchievementSummaryServiceImpl implements AchievementSummaryAccess {
         Set<LocalDate> days = new TreeSet<>(repository.activityDays(userId, timeZone));
         int best = 0, run = 0;
         LocalDate previous = null;
-        // Duyet ngay theo thu tu tang dan. Neu bi ngat quang thi dem lai tu mot va giu ky luc cu.
+        // Ky luc: Duyet ngay theo thu tu tang dan. Neu bi ngat quang thi dem lai tu mot va giu ky luc cu.
         for (LocalDate day : days) {
             run = previous != null && previous.plusDays(1).equals(day) ? run + 1 : 1;
             best = Math.max(best, run);

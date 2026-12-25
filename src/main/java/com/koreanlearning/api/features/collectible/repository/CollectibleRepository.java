@@ -43,7 +43,7 @@ public class CollectibleRepository {
         return Optional.empty();
     }
 
-    // Khi mo bo suu tap, ghi nhan muc du dieu kien roi doc lai trang thai mo khoa. So luot duoc dem tich luy.
+    // Buu thiep / Sticker / Huy hieu thu thap: Khi mo bo suu tap, ghi nhan muc du dieu kien roi doc lai trang thai mo khoa. So luot duoc dem tich luy.
     public List<JsonNode> forUser(String owner,String type) {
         String rewardType=switch(type) {
             case "postcard" -> "POSTCARD";
@@ -52,6 +52,7 @@ public class CollectibleRepository {
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown collectible type");
         };
         long userId = accounts.userId(owner);
+        // Dieu kien nhan thuong Sticker va Buu thiep: dem luot tich luy, ghi muc du dieu kien vao user_rewards.
         jdbc.update("""
             INSERT IGNORE INTO user_rewards(user_id,reward_id)
             SELECT ?,r.id FROM rewards r
@@ -69,6 +70,7 @@ public class CollectibleRepository {
                   END)>=CAST(JSON_UNQUOTE(JSON_EXTRACT(r.condition_json,'$.target')) AS UNSIGNED))
               )
             """, userId, rewardType, userId, userId);
+        // Ten Sticker (vi du Vui ve len, Ban lam tot lam) lay tu rewards.title. Anh lay tu image_url.
         return queries.query("""
             SELECT JSON_OBJECT('code',r.code,'title',r.title,'korean',COALESCE(r.korean_quote,''),'description',COALESCE(r.description,''),
               'requirement',COALESCE(r.description,''),'imageUrl',COALESCE(r.image_url,''),

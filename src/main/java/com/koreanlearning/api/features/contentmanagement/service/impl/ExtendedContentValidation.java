@@ -89,7 +89,7 @@ final class ExtendedContentValidation {
                     number(question, "correct", 0, options.size() - 1);
                 }
             }
-            // Tai lieu Thu vien phai co duong dan noi bo hoac URL nguon de hoc vien mo duoc.
+            // Thu vien > Duong dan noi bo / URL nguon: Tai lieu Thu vien phai co duong dan noi bo hoac URL nguon de hoc vien mo duoc.
             case "library" -> {
                 fields(data, "code", "title", "description", "category", "path", "url");
                 resource(data, id);

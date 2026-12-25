@@ -78,7 +78,7 @@ public class LearningAttemptRepository {
         }
         return data;
     }
-    // Chot XP theo ngay cua tai khoan truoc khi luu su kien cho Nhat ky.
+    // Nhat ky ngay > Hoat dong trong ngay / XP hom nay: Chot XP theo ngay cua tai khoan truoc khi luu su kien cho Nhat ky.
     public int activity(String owner, String type, String id, int xp) {
         String zone = accounts.timeZone(owner);
         long userId = accounts.userId(owner);

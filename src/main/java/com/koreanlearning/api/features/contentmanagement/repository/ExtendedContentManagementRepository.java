@@ -166,7 +166,7 @@ public class ExtendedContentManagementRepository {
                 ORDER BY i.code
                 """, itemType(kind), itemType(kind));
             case "reading", "pronunciation" -> publishedLessons(kind);
-            // Doc tai lieu da cong bo de ghep voi ban nhap tren trang quan ly Thu vien.
+            // Quan ly Thu vien > Dang cong bo: Doc tai lieu da cong bo de ghep voi ban nhap tren trang quan ly Thu vien.
             case "library" -> query("""
                 SELECT JSON_OBJECT('code',code,'title',title,'description',description,'category',category,
                   'path',COALESCE(details_json->>'$.path',''),'url',COALESCE(source_url,''))
@@ -364,7 +364,7 @@ public class ExtendedContentManagementRepository {
         return ((Number) rows.getFirst().get("id")).longValue();
     }
 
-    // Khi cong bo, luu duong dan noi bo trong details_json va lien ket ngoai trong source_url.
+    // Thu vien > Cong bo / Mo tai lieu: Khi cong bo, luu duong dan noi bo trong details_json va lien ket ngoai trong source_url.
     private void publishResource(String kind, String id, JsonNode data) {
         matchingType("resource_links", "resource_type", id, resourceType(kind));
         ObjectNode details = json.createObjectNode();

@@ -5,6 +5,7 @@ public final class XpPolicy {
     private XpPolicy() {}
 
     // Tinh XP cho mot luot hoc. Ham nay chi tinh diem, khong ghi vao database.
+    // XP hom nay: cong thuc cho tung luot hoc truoc khi tong hop trong Nhat ky.
     public static int calculate(int baseXp, Integer accuracyPercent, int streakDays, double repeatMultiplier) {
         // Diem co ban va so ngay khong duoc am. He so lap lai tu 0 den 1 chi co the giam hoac giu diem.
         if (baseXp < 0) throw new IllegalArgumentException("baseXp must not be negative");
@@ -28,7 +29,7 @@ public final class XpPolicy {
         return (int) Math.round((baseXp + accuracyBonus) * repeatMultiplier * streakMultiplier);
     }
 
-    // Doi tong XP tich luy thanh cap do. Moi khoang XP co moc bat dau va buoc tang rieng.
+    // Hanh trinh > Lv: Doi tong XP tich luy thanh cap do. Moi khoang XP co moc bat dau va buoc tang rieng.
     public static int level(long xp) {
         if (xp <= 500) return 1 + (int) Math.min(4, xp / 125);
         if (xp <= 2500) return 6 + (int) ((xp - 501) / 200);
@@ -48,7 +49,7 @@ public final class XpPolicy {
         return "고급 TOPIK5–6";
     }
 
-    // LearningAttemptRepository.activity dung he so nay truoc khi ghi XP vao learning_events.
+    // Chuoi ngay hoc: LearningAttemptRepository.activity dung he so nay truoc khi ghi XP vao learning_events.
     public static double streakMultiplier(int streakDays) {
         if (streakDays >= 30) return 1.5;
         if (streakDays >= 14) return 1.2;

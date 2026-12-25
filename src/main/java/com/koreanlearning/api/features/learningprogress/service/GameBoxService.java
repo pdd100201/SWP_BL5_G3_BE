@@ -34,7 +34,7 @@ public class GameBoxService {
             "word_catch", List.of(new String[]{"학교", "trường học"}, new String[]{"물", "nước"}, new String[]{"사람", "người"}));
 
     @Transactional
-    // Tao luot choi va luu bo cau hoi de cham dung de khi nop bai.
+    // Game Box > Do kho / Bat dau: Tao luot choi va luu bo cau hoi de cham dung de khi nop bai.
     public JsonNode start(String user, JsonNode input) {
         String game = input.path("gameId").asString("");
         String difficulty = input.path("difficulty").asString("easy");
@@ -53,7 +53,7 @@ public class GameBoxService {
     public JsonNode get(String user, String id) { return view(attempts.get(user, "game-box", validId(id))); }
 
     @Transactional
-    // Khoa phien truoc khi cham. Neu da nop thi tra ket qua cu de tranh cong XP lan nua.
+    // Hoan thanh van choi: Khoa phien truoc khi cham. Neu da nop thi tra ket qua cu de tranh cong XP lan nua.
     public JsonNode complete(String user, String id, JsonNode input) {
         JsonNode attempt = attempts.lock(user, "game-box", validId(id));
         if ("COMPLETED".equals(attempt.path("status").asString())) return attempt.path("result");
@@ -116,7 +116,7 @@ public class GameBoxService {
                 : buildLegacyItems(attempt.path("gameId").asString(), attempt.path("id").asString());
     }
 
-    // Tro word_catch can it nhat ba nghia khac nhau de tao lua chon khong trung.
+    // Game Box > Tu vung: Tro word_catch can it nhat ba nghia khac nhau de tao lua chon khong trung.
     private ArrayNode buildItems(String game, String id) {
         if (!"word_catch".equals(game)) return buildLegacyItems(game, id);
         var words = new ArrayList<>(vocabulary.publishedWords());

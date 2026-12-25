@@ -41,7 +41,7 @@ public class AchievementsServiceImpl implements AchievementsService {
     // Dung chung ket qua tong hop de cac man hinh hien cung so XP va chuoi ngay.
     public JsonNode summary(String user) { return summary.summary(user); }
 
-    // Bo qua nhom rong. Nhom chua xong dau tien la chang hien tai, cac nhom chua xong sau do la chang sap toi.
+    // Hanh trinh > Lo trinh hoc: Bo qua nhom rong. Nhom chua xong dau tien la chang hien tai, cac nhom chua xong sau do la chang sap toi.
     public JsonNode journey(String user, Integer level, int page, int size) {
         if (level != null && (level < 1 || level > 6)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var stages = new ArrayList<JsonNode>();
@@ -57,12 +57,12 @@ public class AchievementsServiceImpl implements AchievementsService {
         return ApiData.page(json, stages, page, size);
     }
 
-    // Dung cung co che mo khoa bo suu tap nhung chi lay loai huy hieu.
+    // Huy hieu thu thap: Dung cung co che mo khoa bo suu tap nhung chi lay loai huy hieu.
     public JsonNode badges(String user, int page, int size) {
         return collectibles.collectibles(user, "achievement-badge", page, size);
     }
 
-    // Kiem tra cac hoat dong trong ngay de xac dinh muc tieu da hoan thanh.
+    // Nhiem vu hom nay > Luyen viet mot chu Hangul / Hoan thanh mot luot nhan dien / Hoan thanh mot bai doc: Kiem tra cac hoat dong trong ngay de xac dinh muc tieu da hoan thanh.
     public JsonNode dailyQuest(String user) {
         LocalDate day = LocalDate.now(ZoneId.of(accounts.timeZone(user)));
         ObjectNode result = json.createObjectNode().put("date", day.toString()).put("rewardXp", 30);
@@ -76,7 +76,7 @@ public class AchievementsServiceImpl implements AchievementsService {
     }
 
     @Transactional
-    // Kiem tra lai nhiem vu tai may chu thay vi tin trang thai nut nhan XP tren giao dien.
+    // Nhan XP hom nay: Kiem tra lai nhiem vu tai may chu thay vi tin trang thai nut nhan XP tren giao dien.
     public JsonNode claimDailyQuest(String user) {
         JsonNode quest = dailyQuest(user);
         // Chan nhan som va nhan lai. Ma luot thuong duoc tao tu tai khoan va ngay.

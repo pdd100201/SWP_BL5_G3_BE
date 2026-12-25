@@ -14,7 +14,7 @@ public class ResourceServiceImpl implements ResourceService {
     public ResourceServiceImpl(ResourceRepository repository) { this.repository = repository; }
 
     @Override
-    // Chuan hoa tham so tim kiem truoc khi truy van tai lieu.
+    // Thu vien > Tim tai lieu: Chuan hoa tham so tim kiem truoc khi truy van tai lieu.
     public CatalogPage<LibraryResourceResponse> library(String keyword, int page, int size) {
         CatalogQuery query = new CatalogQuery(keyword, page, size);
         // Chuyen ket qua truy van thanh trang du lieu kem hasNext cho nut Trang sau.

@@ -30,7 +30,7 @@ public class JournalRepository {
         this.queries = queries;
     }
 
-    // Tim trong tieu de, noi dung va cau tieng Han. Loc theo ngay ghi chu, khong theo ngay tao.
+    // Tim kiem nhat ky / Loc theo thang / Loc theo cam xuc: Tim trong tieu de, noi dung va cau tieng Han. Loc theo ngay ghi chu, khong theo ngay tao.
     public List<JsonNode> search(String owner, String query, String month, String mood, int page, int size) {
         return queries.query(SELECT_ENTRY + """
             WHERE user_id=? AND (INSTR(LOWER(title),LOWER(?))>0 OR INSTR(LOWER(content),LOWER(?))>0
@@ -40,13 +40,14 @@ public class JournalRepository {
             """, accounts.userId(owner), query, query, query, month, month, mood, mood, size, (long) page * size);
     }
 
-    // Doi tai khoan sang user_id mot lan de dung cho cac thong ke trong ngay.
+    // Nhat ky ngay > XP hom nay / Muc tieu: Doi tai khoan sang user_id mot lan de dung cho cac thong ke trong ngay.
     public ObjectNode daily(String owner, String date, ObjectMapper json) {
         long userId = accounts.userId(owner);
         ObjectNode result = json.createObjectNode().put("date", date).put("dailyGoalXp", 150);
         // Cong XP da ghi nhan cua dung hoc vien trong ngay. Neu khong co su kien thi tra 0.
         Integer xp = jdbc.queryForObject("SELECT COALESCE(SUM(xp),0) FROM learning_events WHERE user_id=? AND activity_date=?", Integer.class, userId, date);
         result.put("totalXp", xp == null ? 0 : xp);
+        // Hoat dong trong ngay / Bai luyen & thi: lay tung su kien va XP theo thu tu phat sinh.
         result.set("practiceSessions", json.valueToTree(queries.query("""
             SELECT JSON_OBJECT('id',CAST(e.id AS CHAR),'module',e.event_type,
               'title',CASE WHEN e.event_type='writing' THEN CONCAT('Luyện viết chữ ',COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.content_snapshot_json,'$.letter')),'Hangul'))
@@ -57,7 +58,7 @@ public class JournalRepository {
             WHERE e.user_id=? AND e.activity_date=? ORDER BY e.occurred_at,e.id
             """, userId, date)));
         result.set("quizzes", json.createArrayNode());
-        // Gom cac luot viet cung mot chu thanh mot dong va cong XP cua cac luot do.
+        // Chu da hoc / Chu da luyen: Gom cac luot viet cung mot chu thanh mot dong va cong XP cua cac luot do.
         result.set("learnedLetters", json.valueToTree(queries.query("""
             SELECT JSON_OBJECT('char',learned.letter,'xp',SUM(learned.xp))
             FROM (
@@ -69,14 +70,14 @@ public class JournalRepository {
             ) learned
             GROUP BY learned.letter ORDER BY MIN(learned.occurred_at)
             """, userId, date)));
-        // Loc theo ngay mo khoa thuc te trong user_rewards, chi tinh buu thiep va sticker.
+        // Phan thuong ngay / Da nhan hom nay: Loc theo ngay mo khoa thuc te trong user_rewards, chi tinh buu thiep va sticker.
         result.set("rewardsEarned", json.valueToTree(queries.query("""
             SELECT JSON_OBJECT('code',r.code,'name',r.title,'type',LOWER(r.reward_type),'unlockedAt',u.unlocked_at)
             FROM user_rewards u JOIN rewards r ON r.id=u.reward_id
             WHERE u.user_id=? AND DATE(u.unlocked_at)=? AND r.reward_type IN ('POSTCARD','STICKER')
             ORDER BY u.unlocked_at
             """, userId, date)));
-        // Doc metric va target de tao mo ta. Viec cap thuong nam trong CollectibleRepository.forUser.
+        // Dieu kien nhan thuong: Doc metric va target de tao mo ta. Viec cap thuong nam trong CollectibleRepository.forUser.
         result.set("rewardRules", json.valueToTree(jdbc.query("""
             SELECT LOWER(reward_type) type, title,
               COALESCE(JSON_UNQUOTE(JSON_EXTRACT(condition_json,'$.metric')),'none') metric,
@@ -115,7 +116,7 @@ public class JournalRepository {
         return result;
     }
 
-    // Dem voi cung dieu kien nhu search nhung khong gioi han so dong cua mot trang.
+    // Ghi chu tay > Trang truoc / Trang sau: Dem voi cung dieu kien nhu search nhung khong gioi han so dong cua mot trang.
     public long count(String owner, String query, String month, String mood) {
         return jdbc.queryForObject("""
             SELECT COUNT(*) FROM journal_entries
@@ -143,7 +144,7 @@ public class JournalRepository {
         return save(owner, type, id, data, false);
     }
 
-    // Dung ma tai khoan tu phien thay vi nhan user_id tu du lieu form.
+    // Ghi chu tay > Luu nhat ky / Luu thay doi: Dung ma tai khoan tu phien thay vi nhan user_id tu du lieu form.
     public JsonNode save(String owner, String type, String id, JsonNode data, boolean create) {
         requireJournal(type);
         long userId = accounts.userId(owner);
@@ -165,7 +166,7 @@ public class JournalRepository {
         return get(owner, type, id);
     }
 
-    // Xoa han ghi chu theo ca ma va chu so huu. Khong tim thay thi tra 404.
+    // Ghi chu tay > Xoa bai nhat ky nay?: Xoa han ghi chu theo ca ma va chu so huu. Khong tim thay thi tra 404.
     public void delete(String owner, String type, String id) {
         requireJournal(type);
         if (jdbc.update("DELETE FROM journal_entries WHERE user_id=? AND id=?", accounts.userId(owner), id) == 0) {

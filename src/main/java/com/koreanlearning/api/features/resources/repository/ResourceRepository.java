@@ -11,7 +11,7 @@ public class ResourceRepository {
     private final JdbcTemplate jdbc;
     public ResourceRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    // Tim tu khoa tren tieu de, mo ta va nhom tai lieu da cong bo.
+    // Thu vien > Tim theo ten, mo ta hoac chu de: Tim tu khoa tren tieu de, mo ta va nhom tai lieu da cong bo.
     public List<LibraryResourceResponse> library(CatalogQuery query) {
         // Chi tim tren tai lieu LIBRARY da cong bo. Sap xep them theo ma de thu tu phan trang on dinh.
         return jdbc.query("""

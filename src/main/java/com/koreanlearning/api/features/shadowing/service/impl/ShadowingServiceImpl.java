@@ -21,7 +21,7 @@ public class ShadowingServiceImpl implements ShadowingService {
     public ShadowingServiceImpl(LearningContentService content, LearningAttemptAccess attempts, ObjectMapper json) { this.content = content; this.attempts = attempts; this.json = json; }
     // Tra cuu noi dung bai Shadowing theo ma bai hoc.
     public JsonNode lesson(String id) { return content.publishedItem("shadowing", id); }
-    // Ghep cac cau trong bai thanh noi dung tep van ban cho nguoi hoc tai.
+    // Tai loi luyen: Ghep cac cau trong bai thanh noi dung tep van ban cho nguoi hoc tai.
     public String script(String id) {
         JsonNode lesson = lesson(id);
         StringBuilder script = new StringBuilder(lesson.path("title").asString()).append('\n');
@@ -34,7 +34,7 @@ public class ShadowingServiceImpl implements ShadowingService {
         }
         return script.toString();
     }
-    // Chi ghi nhan diem tu 0 den 100 cho bai ton tai. Ma luot hoc gan voi nguoi hoc va bai.
+    // Danh dau da luyen xong: Chi ghi nhan diem tu 0 den 100 cho bai ton tai. Ma luot hoc gan voi nguoi hoc va bai.
     public JsonNode complete(String user, String id, JsonNode input) {
         lesson(id);
         int score = input.path("score").asInt(-1);

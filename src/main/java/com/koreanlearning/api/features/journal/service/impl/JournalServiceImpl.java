@@ -20,7 +20,7 @@ public class JournalServiceImpl implements JournalService {
     private final ObjectMapper json;
     public JournalServiceImpl(JournalRepository repository, ObjectMapper json) { this.repository = repository; this.json = json; }
 
-    // Kiem tra ngay truoc khi lay XP va lich su hoat dong.
+    // Nhat ky ngay > XP hom nay: Kiem tra ngay truoc khi lay XP va lich su hoat dong.
     public ObjectNode daily(String user, String date) {
         validateDate(date);
         return repository.daily(user, date, json);
@@ -32,7 +32,7 @@ public class JournalServiceImpl implements JournalService {
         return repository.week(user, start, json);
     }
 
-    // Gioi han do dai tu khoa, kich thuoc trang, dinh dang thang va ma cam xuc.
+    // Ghi chu tay > Tim kiem nhat ky: Gioi han do dai tu khoa, kich thuoc trang, dinh dang thang va ma cam xuc.
     public ObjectNode entries(String user, String query, String month, String mood, int page, int size) {
         if (query.length() > 200 || page < 0 || size < 1 || size > 100
                 || !month.isEmpty() && !month.matches("[0-9]{4}-(0[1-9]|1[0-2])")
@@ -52,7 +52,7 @@ public class JournalServiceImpl implements JournalService {
     public JsonNode get(String user, String id) { return repository.get(user, "journal", id); }
 
     @Transactional
-    // Tao va sua dung chung quy tac kiem tra tieu de, noi dung, cam xuc va ngay.
+    // Ghi chu tay > Tieu de / Noi dung / Ngay / Cam xuc / Cau tieng Han: Tao va sua dung chung quy tac kiem tra tieu de, noi dung, cam xuc va ngay.
     public JsonNode save(String user, String id, JsonNode input, boolean create) {
         // Khi sua, kiem tra ghi chu thuoc tai khoan hien tai truoc khi xu ly form.
         if (!create) get(user, id);
@@ -96,6 +96,6 @@ public class JournalServiceImpl implements JournalService {
     }
 
     @Transactional
-    // Chuyen ma ghi chu va chu tai khoan xuong lenh xoa trong cung giao dich.
+    // Ghi chu tay > Xoa: Chuyen ma ghi chu va chu tai khoan xuong lenh xoa trong cung giao dich.
     public void delete(String user, String id) { repository.delete(user, "journal", id); }
 }

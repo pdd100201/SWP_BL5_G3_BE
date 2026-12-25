@@ -34,8 +34,10 @@ public class CollectibleService implements CollectibleAccess {
                     && item.path("target").isIntegralNumber() && item.path("target").asLong() > 0;
             item.put("progressAvailable", available);
             if (available) {
+                // Tien do Sticker va Buu thiep: current la so luot da lam, target la so luot can dat.
                 long current = TASK_METRICS.contains(metric) ? item.path("current").asLong() : summary.path(metric).asLong();
                 item.put("current", current);
+                // Da mo khoa va phan tram tien do la hai truong rieng. Phan tram hien thi khong vuot 100.
                 item.put("progressPercent", (int) Math.min(100, 100.0 * current / item.path("target").asLong()));
             } else {
                 item.putNull("current");
