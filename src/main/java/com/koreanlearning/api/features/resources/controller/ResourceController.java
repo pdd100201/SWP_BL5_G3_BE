@@ -23,6 +23,7 @@ public class ResourceController {
         return service.books(q, page, size);
     }
 
+    // Nhan tu khoa, thu tu va thong so trang tu FE de tra danh sach Podcast cong khai.
     @GetMapping("/podcasts")
     public CatalogPage<PodcastEpisodeResponse> podcasts(@RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "newest") String order,

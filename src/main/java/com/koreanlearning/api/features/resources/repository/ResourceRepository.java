@@ -40,8 +40,9 @@ public class ResourceRepository {
     }
 
     public List<PodcastEpisodeResponse> podcasts(CatalogQuery query, String order) {
-        // The sort fragment comes only from this allowlist, never from request text.
+        // Chon cau sap xep tu danh sach cho phep, khong ghep truc tiep gia tri order bat ky.
         String sort = "channel".equals(order) ? "channel,title,code" : "published_at DESC,display_order,code";
+        // Chi tim Podcast da cong bo tren tieu de, mo ta, ten kenh va nen tang.
         return jdbc.query("""
             SELECT code,title,description,source_url,published_at,
               COALESCE(details_json->>'$.channel','') channel,

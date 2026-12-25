@@ -27,10 +27,13 @@ public class ResourceServiceImpl implements ResourceService {
 
     @Override
     public CatalogPage<PodcastEpisodeResponse> podcasts(String keyword, String order, int page, int size) {
+        // Chuan hoa va kiem tra tu khoa cung thong so phan trang truoc khi truy van.
         CatalogQuery query = new CatalogQuery(keyword, page, size);
+        // Chi chap nhan hai cach sap xep duoc FE ho tro.
         if (!"newest".equals(order) && !"channel".equals(order)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid podcast order");
         }
+        // Lay Podcast phu hop va dong goi thanh phan hoi co thong tin phan trang.
         return CatalogPage.from(repository.podcasts(query, order), query);
     }
 }

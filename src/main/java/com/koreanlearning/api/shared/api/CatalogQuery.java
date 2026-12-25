@@ -7,6 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 /** Validated search parameters shared by public resource catalogs. */
 public record CatalogQuery(String keyword, int page, int size) {
     public CatalogQuery {
+        // Chuan hoa tu khoa va chan bo loc phan trang khong hop le.
         keyword = text(keyword, 200);
         if (page < 0 || size < 1 || size > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pagination");
@@ -14,6 +15,7 @@ public record CatalogQuery(String keyword, int page, int size) {
     }
 
     public long offset() { return (long) page * size; }
+    // Lay them mot dong de CatalogPage xac dinh con trang tiep theo hay khong.
     public int limit() { return size + 1; }
     public String pattern() { return pattern(keyword); }
 
@@ -26,6 +28,7 @@ public record CatalogQuery(String keyword, int page, int size) {
     }
 
     public static String pattern(String value) {
+        // Escape ky tu LIKE de tu khoa duoc tim nhu van ban thong thuong.
         return "%" + value.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
