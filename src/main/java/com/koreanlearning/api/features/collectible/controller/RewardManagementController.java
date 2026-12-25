@@ -28,6 +28,7 @@ public class RewardManagementController {
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         String rewardType = type(type);
         if (page < 0 || size < 1 || size > 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page");
+        // Dem theo loai phan thuong. Truy van ben duoi dung LEFT JOIN de giu ca muc chua ai mo khoa.
         long count = jdbc.queryForObject("SELECT COUNT(*) FROM rewards WHERE reward_type=?", Long.class, rewardType);
         var items = jdbc.query("""
             SELECT r.id,r.code,r.reward_type,r.title,r.korean_quote,r.description,r.image_url,r.condition_json,
@@ -50,6 +51,7 @@ public class RewardManagementController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    // Kiem tra ma va du lieu cong bo truoc khi them vao rewards.
     public Map<String, String> create(@RequestBody JsonNode input) {
         String code = text(input, "code", 80);
         if (!code.matches("[a-z0-9][a-z0-9_-]*")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid code");
@@ -69,6 +71,7 @@ public class RewardManagementController {
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    // Cap nhat noi dung va trang thai, giu nguyen ma va loai phan thuong.
     public void update(@PathVariable long id, @RequestBody JsonNode input) {
         requireCompleteWhenPublishing(input);
         int changed = jdbc.update("""
@@ -83,6 +86,7 @@ public class RewardManagementController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
+    // Xoa lich su mo khoa cua tat ca hoc vien truoc khi xoa phan thuong trong cung giao dich.
     public void delete(@PathVariable long id) {
         jdbc.update("DELETE FROM user_rewards WHERE reward_id=?", id);
         int changed = jdbc.update("DELETE FROM rewards WHERE id=? AND reward_type IN ('BADGE','POSTCARD','STICKER')", id);

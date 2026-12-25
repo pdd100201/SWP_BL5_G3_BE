@@ -80,6 +80,7 @@ public class StudyCollectionRepository {
         return result;
     }
 
+    // Ghep bai da cong bo voi tien do va luot lam bai cua dung hoc vien.
     public List<JsonNode> personalLessons(String user,String collectionCode) {
         long userId=accounts.userId(user);
         return queries.query("""

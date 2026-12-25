@@ -34,6 +34,7 @@ public class GameBoxService {
             "word_catch", List.of(new String[]{"학교", "trường học"}, new String[]{"물", "nước"}, new String[]{"사람", "người"}));
 
     @Transactional
+    // Tao luot choi va luu bo cau hoi de cham dung de khi nop bai.
     public JsonNode start(String user, JsonNode input) {
         String game = input.path("gameId").asString("");
         String difficulty = input.path("difficulty").asString("easy");
@@ -67,9 +68,11 @@ public class GameBoxService {
         }
         int accuracy = Math.round(correct * 100f / items.size());
         String difficulty = attempt.path("difficulty").asString();
+        // Duoi 60 phan tram thi khong co XP. Dung het duoc cong 50 diem truoc khi nhan he so do kho.
         int xp = correct * 100 < items.size() * 60 ? 0
                 : Math.min(150, Math.round((50 + (correct == items.size() ? 50 : 0))
                 * ("hard".equals(difficulty) ? 1.5f : "medium".equals(difficulty) ? 1.2f : 1f)));
+        // Dung diem thuc nhan sau khi ap dung gioi han ngay va thuong chuoi hoc.
         int awardedXp = attempts.activity(user, "game-box", id, xp);
         ObjectNode result = json.createObjectNode().put("correct", correct).put("total", items.size())
                 .put("accuracyPercent", accuracy).put("xpEarned", awardedXp);

@@ -12,6 +12,7 @@ public class AchievementRepository {
     (r,n)->r.getDate(1).toLocalDate(),userId,LocalDate.now(zone));
  }
  public Long xp(long userId) { return jdbc.queryForObject("SELECT COALESCE(SUM(xp),0) FROM learning_events WHERE user_id=?",Long.class,userId); }
+ // Dem ma chu rieng biet de tranh tinh trung cac phien ban cua cung mot chu.
  public Long learnedCharacters(long userId) {
   return jdbc.queryForObject("""
     SELECT COUNT(DISTINCT i.code) FROM item_progress p JOIN learning_items i ON i.id=p.item_id

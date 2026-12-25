@@ -14,6 +14,7 @@ public class GameBoxController {
     public GameBoxController(GameBoxService games) { this.games = games; }
 
     @PostMapping
+    // Tao phien cho tai khoan dang nhap.
     public JsonNode start(Authentication user, @RequestBody JsonNode input) {
         return games.start(owner(user), input);
     }

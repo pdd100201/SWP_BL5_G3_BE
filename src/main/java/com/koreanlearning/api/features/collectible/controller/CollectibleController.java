@@ -9,6 +9,7 @@ import tools.jackson.databind.JsonNode;
 public class CollectibleController {
  private final CollectibleAccess service;
  public CollectibleController(CollectibleAccess service) { this.service=service; }
+ // Hai tab dung chung dich vu, chi khac loai phan thuong truyen vao.
  @GetMapping("/postcards") public JsonNode postcards(Authentication a,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.collectibles(owner(a),"postcard",page,size);}
  @GetMapping("/stickers") public JsonNode stickers(Authentication a,@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){return service.collectibles(owner(a),"sticker",page,size);}
 }

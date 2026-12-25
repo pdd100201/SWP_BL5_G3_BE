@@ -59,6 +59,7 @@ public class AchievementsServiceImpl implements AchievementsService {
         return collectibles.collectibles(user, "achievement-badge", page, size);
     }
 
+    // Kiem tra cac hoat dong trong ngay de xac dinh muc tieu da hoan thanh.
     public JsonNode dailyQuest(String user) {
         LocalDate day = LocalDate.now(ZoneId.of(accounts.timeZone(user)));
         ObjectNode result = json.createObjectNode().put("date", day.toString()).put("rewardXp", 30);
@@ -74,12 +75,14 @@ public class AchievementsServiceImpl implements AchievementsService {
     @Transactional
     public JsonNode claimDailyQuest(String user) {
         JsonNode quest = dailyQuest(user);
+        // Chan nhan som va nhan lai. Ma luot thuong duoc tao tu tai khoan va ngay.
         if (!quest.path("completed").asBoolean()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Daily quest is not complete");
         if (quest.path("claimed").asBoolean()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Daily quest already claimed");
         LocalDate day = LocalDate.parse(quest.path("date").asText());
         String id = UUID.nameUUIDFromBytes((user + "|daily-quest|" + day).getBytes(StandardCharsets.UTF_8)).toString();
         ObjectNode attempt = json.createObjectNode().put("status", "COMPLETED").put("mode", "DAILY_QUEST").put("date", day.toString());
         attempts.save(user, "daily-quest", id, attempt);
+        // Ghi 30 XP co ban vao luong tinh diem chung de Nhat ky co the tong hop.
         attempts.activity(user, "daily-quest", id, 30);
         return json.createObjectNode().put("claimed", true).put("xp", 30).put("date", day.toString());
     }
